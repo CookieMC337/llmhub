@@ -117,7 +117,7 @@ export default function SyncLocation({
 
   return (
     <div className="flex flex-col gap-4">
-      <Card variant="secondary" className="flex-row items-center gap-3">
+      <Card variant="secondary" className="flex-row items-center">
         <IconTile icon={FolderCheck} tone={locationReady(connection, value) ? "success" : "neutral"} size="lg" />
         <div className="min-w-0 flex-1">
           <p className="text-xs text-muted">{t("location.selected")}</p>
@@ -154,7 +154,7 @@ export default function SyncLocation({
       ) : browse.data.entries.length ? (
         <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
           {browse.data.entries.map((entry) => (
-            <Card key={`${entry.kind}:${entry.id}`} variant="secondary" className="flex-row items-center gap-3">
+            <Card key={`${entry.kind}:${entry.id}`} variant="secondary" className="flex-row items-center">
               <IconTile icon={entryIcon(entry, provider)} size="sm" tone="neutral" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm break-words text-foreground">{entryName(entry)}</p>

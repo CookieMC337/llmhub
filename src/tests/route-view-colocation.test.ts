@@ -122,7 +122,10 @@ test("pages import colocated views and keep auth/data/composition", () => {
   const reset = readFileSync(path.join(appRoot, "account", "reset-password", "page.tsx"), "utf8");
   const setup = readFileSync(path.join(appRoot, "internal-api", "setup", "page.tsx"), "utf8");
   const apiRef = readFileSync(path.join(appRoot, "(app)", "developer", "_components", "api-tab.tsx"), "utf8");
-  const usage = readFileSync(path.join(appRoot, "(app)", "usage", "_components", "overview-tab.tsx"), "utf8");
+  const usageComponents = path.join(appRoot, "(app)", "usage", "_components");
+  const usage = read(path.join(usageComponents, "overview-tab.tsx"));
+  const explorerControls = read(path.join(usageComponents, "explorer-controls.tsx"));
+  const usageFilters = read(path.join(usageComponents, "usage-filters.tsx"));
 
   assert.match(login, /"use client"/);
   assert.match(login, /from "\.\/_components\/password-step"/);
@@ -143,9 +146,10 @@ test("pages import colocated views and keep auth/data/composition", () => {
   assert.match(apiRef, /from "@\/components\/console\/copy-button"/);
   assert.match(apiRef, /from "\.\/try-endpoint"/);
   assert.match(usage, /from "\.\/usage-charts"/);
-  assert.match(usage, /from "@\/components\/console\/search-select"/);
+  for (const controls of [usage, explorerControls]) assert.match(controls, /from "\.\/usage-filters"/);
+  assert.match(usageFilters, /from "@\/components\/console\/search-select"/);
   assert.doesNotMatch(apiRef, /function CopyButton/);
-  assert.doesNotMatch(usage, /function FilterSelect/);
+  assert.doesNotMatch(usageFilters, /function FilterSelect/);
 });
 
 test("pages do not stub an EntirePage from src/components", () => {

@@ -257,8 +257,8 @@ test("appBudgetSchema accepts hourly windows and reports updated error message",
 });
 
 test("Budgets localization formats hourly periods and sub-day exhaustion in EN and DE", async () => {
-  const enMessages = (await loadLocaleMessages("en")) as Messages;
-  const deMessages = (await loadLocaleMessages("de")) as Messages;
+  const enMessages = (await loadLocaleMessages("en", { Budgets: true })) as Messages;
+  const deMessages = (await loadLocaleMessages("de", { Budgets: true })) as Messages;
   const tEn = createTranslator({ locale: "en", messages: enMessages, namespace: "Budgets", formats });
   const tDe = createTranslator({ locale: "de", messages: deMessages, namespace: "Budgets", formats });
 

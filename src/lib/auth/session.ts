@@ -1,6 +1,8 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
+import { cache } from "react";
 import db from "@/lib/db/prisma";
+import { delegatedPrincipal } from "@/lib/auth/delegation";
 import { effectivePermissions, switchesWorkspace } from "@/lib/auth/permissions";
 import { digest, randomToken } from "@/lib/crypto";
 import { bearerToken } from "@/lib/http/api";
@@ -137,9 +139,23 @@ type StoredWorkspace = (switches: boolean, stored: string | null) => Promise<str
 
 async function resolveSession(tokenHash: string, kind: SessionKind, workspace: StoredWorkspace, allowRecheck = false): Promise<SessionResult> {
   const row = await db.orm.public.Session.where({ tokenHash, kind })
+    .select("id", "secondFactor", "ipAddress", "userAgent", "workspaceOrgId", "createdAt", "lastActive", "expiresAt")
     .include("sso", (sso) => sso.select("refreshToken", "validatedAt"))
     .include("user", (owner) =>
       owner
+        .select(
+          "id",
+          "username",
+          "email",
+          "blocked",
+          "isOwner",
+          "orgId",
+          "roleId",
+          "credentialsSuspendedAt",
+          "passwordChangedAt",
+          "emergencyAccess",
+          "externalId",
+        )
         .include("role", (role) => role.select("id", "templateKey", "name", "permissions"))
         .include("identities", (identity) => identity.select("issuer")),
     )
@@ -156,10 +172,10 @@ async function resolveSession(tokenHash: string, kind: SessionKind, workspace: S
   ) {
     return { error: true, message: "Unauthorized" };
   }
-  const { role, identities, ...user } = row.user;
+  const { role, identities, emergencyAccess, externalId, ...user } = row.user;
   const recheckDue = factor === "SSO" && ssoRecheckDue(row.sso, row.createdAt, now);
   if (recheckDue && !allowRecheck) return { error: true, message: SSO_RECHECK };
-  if (factor !== "SSO" && (await localSessionRefused({ ...user, identities }))) {
+  if (factor !== "SSO" && (await localSessionRefused({ ...user, identities, emergencyAccess, externalId }))) {
     return { error: true, message: "Unauthorized" };
   }
 
@@ -180,7 +196,7 @@ async function resolveSession(tokenHash: string, kind: SessionKind, workspace: S
   return {
     error: false,
     sessionId: row.id,
-    user: { ...user, roleId: user.roleId },
+    user,
     isOwner: user.isOwner,
     workspaceOrgId: await workspace(switches, row.workspaceOrgId ?? null),
     role: role ? { id: role.id, templateKey: role.templateKey, name: role.name } : null,
@@ -193,10 +209,15 @@ async function resolveSession(tokenHash: string, kind: SessionKind, workspace: S
   };
 }
 
-export async function getSession(): Promise<SessionResult> {
+const readWebSession = cache(async (): Promise<SessionResult> => {
   const token = await currentSessionToken();
   if (!token) return { error: true, message: "Unauthorized" };
-  return resolveSession(digest(token), "web", (switches) => readWorkspaceOrgId(switches));
+  return resolveSession(digest(token), "web", readWorkspaceOrgId);
+});
+
+export async function getSession(): Promise<SessionResult> {
+  if (delegatedPrincipal()) return { error: true, message: "Unauthorized" };
+  return readWebSession();
 }
 
 export async function authenticateAppSession(req: Request, options: { allowRecheck?: boolean } = {}): Promise<SessionResult> {

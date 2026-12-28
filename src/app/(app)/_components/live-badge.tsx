@@ -45,7 +45,7 @@ export default function LiveBadge() {
       </span>
       <Popover isOpen={openPath === pathname} onOpenChange={(open) => setOpenPath(open ? pathname : null)}>
         <Button size="sm" variant="ghost" aria-label={t("live.open", { status: label })} className="min-w-0">
-          <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
+          <span className="relative flex size-2 shrink-0" aria-hidden>
             {pulsing ? (
               <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping ${DOT_COLORS[health]}`} />
             ) : null}

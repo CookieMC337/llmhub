@@ -92,3 +92,8 @@ export function inviteTarget(url: string): InviteTarget | null {
     name === "localhost" || PRIVATE_SUFFIXES.some((suffix) => name.endsWith(suffix)) || PRIVATE_IPV4.test(name) || PRIVATE_IPV6.test(name);
   return { host: parsed.host, secure, privateAddress };
 }
+
+export function upsertConnection<T extends { id: string }>(rows: readonly T[], item: T): T[] {
+  const index = rows.findIndex((row) => row.id === item.id);
+  return index < 0 ? [item, ...rows] : rows.with(index, item);
+}

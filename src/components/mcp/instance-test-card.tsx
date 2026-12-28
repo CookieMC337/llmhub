@@ -12,7 +12,7 @@ export default function InstanceTestCard({ result, name }: { result: McpInstance
   const when = format.dateTime(new Date(result.checkedAt), { timeStyle: "short" });
   return (
     <Card variant="secondary" role="status">
-      <Card.Content className="flex items-start gap-3">
+      <Card.Content className="items-start gap-3">
         <IconTile icon={result.connected ? PlugZap : TriangleAlert} tone={result.connected ? "success" : "danger"} size="sm" />
         <div className="min-w-0 space-y-1">
           <p className="text-sm font-medium break-words text-foreground">

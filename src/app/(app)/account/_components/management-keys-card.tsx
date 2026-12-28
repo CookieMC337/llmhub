@@ -57,6 +57,7 @@ export default function ManagementKeysCard({
   const [secret, setSecret] = useState<string | null>(null);
   const [creating, startCreating] = useTransition();
   const [revoking, startRevoking] = useTransition();
+  const canCreate = payload.grantable.length > 0;
 
   function openCreate() {
     setName(t("defaultName"));
@@ -108,15 +109,15 @@ export default function ManagementKeysCard({
           <Card.Title>{t("title")}</Card.Title>
           <Card.Description>{t("description", { path: MANAGEMENT_PREFIX })}</Card.Description>
         </Card.Header>
-        {payload.grantable.length ? (
+        {canCreate ? (
           <Button size="sm" variant="secondary" onPress={openCreate}>
             <Plus size={14} aria-hidden />
             {t("create")}
           </Button>
         ) : null}
       </div>
-      {payload.grantable.length ? null : <p className="text-sm text-muted">{t("none")}</p>}
-      {secret ? (
+      {canCreate ? null : <p className="text-sm text-muted">{t("none")}</p>}
+      {canCreate && secret ? (
         <Alert status="warning">
           <Alert.Indicator />
           <Alert.Content className="min-w-0">
@@ -177,77 +178,79 @@ export default function ManagementKeysCard({
         <p className="text-sm text-muted">{t("empty")}</p>
       )}
 
-      <FormDialog
-        state={createModal}
-        title={t("create")}
-        description={t("createHint")}
-        submitLabel={t("create")}
-        submitIcon={<KeyRound size={16} aria-hidden />}
-        pending={creating}
-        isSubmitDisabled={!name.trim() || !selected.length || !secondFactorComplete(proof)}
-        onSubmit={create}
-      >
-        <TextField fullWidth value={name} onChange={setName} isDisabled={creating} maxLength={80}>
-          <Label>{t("name")}</Label>
-          <Input />
-        </TextField>
-        <Fieldset className="gap-2">
-          <Fieldset.Legend>{t("permissions")}</Fieldset.Legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {payload.grantable.map((permission) => (
-              <Checkbox
-                key={permission}
-                isSelected={selected.includes(permission)}
-                isDisabled={creating}
-                onChange={(checked) =>
-                  setSelected((current) => (checked ? [...current, permission] : current.filter((item) => item !== permission)))
-                }
-              >
-                <Checkbox.Content>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <span className="text-sm">{tRoles(`permissions.${PERMISSION_KEYS[permission]}.label`)}</span>
-                </Checkbox.Content>
-              </Checkbox>
-            ))}
-          </div>
-        </Fieldset>
-        <Select selectedKey={String(days)} onSelectionChange={(key) => setDays(Number(key))} isDisabled={creating} fullWidth>
-          <Label>{t("expiry")}</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox aria-label={t("expiry")}>
-              {EXPIRY_DAYS.map((option) => (
-                <ListBox.Item key={option} id={String(option)} textValue={t("expiryOption", { days: option })}>
-                  {t("expiryOption", { days: option })}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
+      {canCreate ? (
+        <FormDialog
+          state={createModal}
+          title={t("create")}
+          description={t("createHint")}
+          submitLabel={t("create")}
+          submitIcon={<KeyRound size={16} aria-hidden />}
+          pending={creating}
+          isSubmitDisabled={!name.trim() || !selected.length || !secondFactorComplete(proof)}
+          onSubmit={create}
+        >
+          <TextField fullWidth value={name} onChange={setName} isDisabled={creating} maxLength={80}>
+            <Label>{t("name")}</Label>
+            <Input />
+          </TextField>
+          <Fieldset className="gap-2">
+            <Fieldset.Legend>{t("permissions")}</Fieldset.Legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {payload.grantable.map((permission) => (
+                <Checkbox
+                  key={permission}
+                  isSelected={selected.includes(permission)}
+                  isDisabled={creating}
+                  onChange={(checked) =>
+                    setSelected((current) => (checked ? [...current, permission] : current.filter((item) => item !== permission)))
+                  }
+                >
+                  <Checkbox.Content>
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
+                    <span className="text-sm">{tRoles(`permissions.${PERMISSION_KEYS[permission]}.label`)}</span>
+                  </Checkbox.Content>
+                </Checkbox>
               ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
-        <SecondFactorInput
-          value={proof}
-          onChange={(next) => {
-            setProof(next);
-            setError(null);
-          }}
-          isDisabled={creating}
-          isInvalid={Boolean(error)}
-          label={t("stepUpLabel")}
-        />
-        {error ? (
-          <Alert status="danger">
-            <Alert.Content>
-              <Alert.Description>{errorText(error)}</Alert.Description>
-            </Alert.Content>
-          </Alert>
-        ) : null}
-      </FormDialog>
+            </div>
+          </Fieldset>
+          <Select selectedKey={String(days)} onSelectionChange={(key) => setDays(Number(key))} isDisabled={creating} fullWidth>
+            <Label>{t("expiry")}</Label>
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox aria-label={t("expiry")}>
+                {EXPIRY_DAYS.map((option) => (
+                  <ListBox.Item key={option} id={String(option)} textValue={t("expiryOption", { days: option })}>
+                    {t("expiryOption", { days: option })}
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            </Select.Popover>
+          </Select>
+          <SecondFactorInput
+            value={proof}
+            onChange={(next) => {
+              setProof(next);
+              setError(null);
+            }}
+            isDisabled={creating}
+            isInvalid={Boolean(error)}
+            label={t("stepUpLabel")}
+          />
+          {error ? (
+            <Alert status="danger">
+              <Alert.Content>
+                <Alert.Description>{errorText(error)}</Alert.Description>
+              </Alert.Content>
+            </Alert>
+          ) : null}
+        </FormDialog>
+      ) : null}
     </Card>
   );
 }

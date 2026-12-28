@@ -181,7 +181,7 @@ export default function KnowledgeDialog({
           </Switch.Content>
         </Switch>
       </div>
-      <Card variant="secondary" className="flex-row items-start gap-3 p-3">
+      <Card variant="secondary" className="flex-row items-start p-3">
         <IconTile icon={Wrench} tone="neutral" size="sm" />
         <div className="min-w-0 flex-1 space-y-2">
           <p className="text-sm font-medium text-foreground">{t("knowledge.tools", { count: tools.length })}</p>

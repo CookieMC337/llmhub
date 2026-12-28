@@ -85,6 +85,7 @@ function closeQuietly(controller: ReadableStreamDefaultController<Uint8Array>): 
 
 export function logStream(input: {
   sessionId: string;
+  webAccessKey?: string;
   scope: SpendScope;
   filters: LogFilterValues;
   sinceMs: number;
@@ -110,7 +111,7 @@ export function logStream(input: {
   let lastKey: string | null = null;
   const lastOutput = new Map<string, string>();
   let canViewContent = false;
-  let contentReady = false;
+  let checkingAccess = false;
   let outputDue = false;
   let busy = false;
   let again = false;
@@ -152,6 +153,10 @@ export function logStream(input: {
 
   async function sendRows(): Promise<boolean> {
     const batch = await sources.loadRows(filters, scope, cursorMs - LOG_STREAM_OVERLAP_MS);
+    if (closed || checkingAccess) {
+      rowsDue = true;
+      return false;
+    }
     if (batch.newestMs !== null && batch.newestMs > cursorMs) cursorMs = batch.newestMs;
     const fresh = batch.rows.filter((row) => !sent.has(row.id));
     for (const row of batch.rows) sent.set(row.id, Date.parse(row.createdAt));
@@ -192,19 +197,13 @@ export function logStream(input: {
     for (const id of lastOutput.keys()) if (!visible.has(id)) lastOutput.delete(id);
   }
 
-  async function readContentPermission(now: number): Promise<boolean> {
-    try {
-      const next = await input.checkAccess(input.sessionId, now);
-      return next !== null && hasPerm(next.viewer.permissions, PERMISSIONS.LOGS_CONTENT);
-    } catch (err) {
-      logger.warn("logs.live_access_check_failed", errorFields(err));
-      return false;
-    }
-  }
-
   async function sendKey() {
     keyLoadedAt = Date.now();
     const usage = await sources.loadKey(scope, filters.keyId);
+    if (closed || checkingAccess) {
+      keyDue = true;
+      return;
+    }
     const json = JSON.stringify(usage);
     if (json === lastKey) return;
     lastKey = json;
@@ -212,17 +211,13 @@ export function logStream(input: {
   }
 
   async function flush() {
+    if (closed || checkingAccess) return;
     if (busy) {
       again = true;
       return;
     }
     busy = true;
     try {
-      if (!contentReady) {
-        canViewContent = await readContentPermission(Date.now());
-        if (closed) return;
-        contentReady = true;
-      }
       do {
         again = false;
         const wantRows = rowsDue;
@@ -235,10 +230,16 @@ export function logStream(input: {
         keyDue = false;
         const fresh = wantRows ? await sendRows() : false;
         if (closed) return;
+        if (checkingAccess) {
+          runningDue = true;
+          outputDue = true;
+          keyDue ||= wantKey || fresh;
+          return;
+        }
         if (wantRunning || fresh) sendRunning();
         if (wantOutput || wantRunning || fresh) sendOutput();
         if (filters.keyId && (wantKey || fresh)) await sendKey();
-      } while (again && !closed);
+      } while (again && !closed && !checkingAccess);
     } catch (err) {
       logger.warn("logs.live_failed", errorFields(err));
     } finally {
@@ -269,26 +270,36 @@ export function logStream(input: {
     schedule(input.notifyMs ?? LOG_STREAM_NOTIFY_MS);
   }
 
-  async function recheckAccess(now: number) {
+  async function recheckAccess(now: number, initial = false) {
+    if (checkingAccess) {
+      stop(true);
+      return;
+    }
+    checkingAccess = true;
     accessCheckedAt = now;
     try {
       const next = await input.checkAccess(input.sessionId, now);
+      if (closed) return;
       const allowed = next !== null && hasPerm(next.viewer.permissions, PERMISSIONS.SPEND_READ) && spendScopeKey(next.viewer.scope) === scopeKey;
-      if (!allowed) {
+      if (!allowed || (input.webAccessKey !== undefined && next.key !== input.webAccessKey)) {
         send("expired", "{}");
         stop(true);
         return;
       }
+      if (initial && input.webAccessKey) send("access", JSON.stringify({ key: next.key, companyId: scope.orgId ?? null }));
       const content = hasPerm(next.viewer.permissions, PERMISSIONS.LOGS_CONTENT);
-      if (content === canViewContent) return;
-      canViewContent = content;
-      contentReady = true;
-      runningDue = true;
-      outputDue = true;
-      schedule(0);
+      if (content !== canViewContent) {
+        canViewContent = content;
+        runningDue = true;
+        outputDue = true;
+      }
     } catch (err) {
       logger.warn("logs.live_access_check_failed", errorFields(err));
+      stop(true);
+    } finally {
+      checkingAccess = false;
     }
+    if (!closed && (initial || rowsDue || runningDue || outputDue || keyDue)) void flush();
   }
 
   return new ReadableStream<Uint8Array>({
@@ -307,7 +318,7 @@ export function logStream(input: {
       controller.enqueue(encoder.encode(`retry: ${LIVE_RETRY_MS}\n\n`));
       unwatch = sources.watch(onActivity);
       unwatchOutput = sources.watchOutput(onOutput);
-      void flush();
+      void recheckAccess(Date.now(), true);
       poller = setInterval(() => {
         rowsDue = true;
         runningDue = true;

@@ -130,7 +130,7 @@ export default function TwoFactorCard({
       </div>
       {enabled ? (
         <>
-          <Card variant="secondary" className="flex-row flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <Card variant="secondary" className="flex-row flex-wrap items-center justify-between px-4 py-3">
             <p className={`text-sm ${low ? "text-warning" : "text-muted"}`}>
               {t("recoveryRemaining", {
                 count: twoFactor.recoveryCodesRemaining,

@@ -1,30 +1,38 @@
 "use client";
 
-import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "@/i18n/routing";
 import { useErrorToast } from "@/components/console/use-error-toast";
 import { notifyWorkspace, onWorkspaceChange, relayOtherTabs } from "@/lib/auth/workspace-event";
-import { isActionFail } from "@/lib/http/action-result";
-import type { Permission } from "@/types/auth";
-import type { ConsoleScope, ConsoleScopeState, ScopeCompany, ScopeKind, WorkspaceChange } from "@/types/console";
+import { ActionDataScope } from "@/lib/hooks/use-action-data";
+import { isActionFail, settleAction } from "@/lib/http/action-result";
+import type { ConsoleScopeState, ScopeKind } from "@/types/console";
 import { loadConsoleScopeAction, setWorkspaceAction } from "../_action";
+import { useConsoleUser } from "./console-user";
 import { homePath, platformOnlyPath } from "./nav-data";
+import { applyChange, replaceScope, scopeKey, startScope } from "./scope-state";
 
 type ConsoleScopeValue = ConsoleScopeState & {
+  access: string;
   kind: ScopeKind;
   shown: boolean;
   pending: boolean;
+  revision: number;
+  signal: AbortSignal | null;
   switchTo: (orgId: string | null) => void;
   refresh: () => void;
 };
 
 const PLATFORM_ONLY: ConsoleScopeValue = {
+  access: "",
   scope: { kind: "platform" },
   companies: [],
   canSwitch: false,
   kind: "platform",
   shown: false,
   pending: false,
+  revision: 0,
+  signal: null,
   switchTo: () => {},
   refresh: () => {},
 };
@@ -35,82 +43,83 @@ export function useConsoleScope(): ConsoleScopeValue {
   return useContext(ConsoleScopeContext);
 }
 
-function scopeKey(scope: ConsoleScope): string | null {
-  return scope.kind === "company" ? scope.id : null;
-}
-
 export function ScopedPage({ children }: { children: React.ReactNode }) {
-  const { scope } = useConsoleScope();
-  return <Fragment key={scopeKey(scope) ?? "platform"}>{children}</Fragment>;
-}
-
-function byAlias(a: ScopeCompany, b: ScopeCompany) {
-  return a.alias.localeCompare(b.alias);
-}
-
-function applyChange(state: ConsoleScopeState, change: WorkspaceChange): ConsoleScopeState {
-  if (!change.orgId) return { ...state, scope: { kind: "platform" } };
-  const known = state.companies.find((company) => company.id === change.orgId);
-  const company = { id: change.orgId, alias: change.alias || known?.alias || "" };
-  return {
-    ...state,
-    scope: { kind: "company", ...company },
-    companies: known ? state.companies.map((row) => (row.id === company.id ? company : row)) : [...state.companies, company].sort(byAlias),
-  };
+  const { revision, signal } = useConsoleScope();
+  return (
+    <ActionDataScope.Provider key={revision} value={signal}>
+      {children}
+    </ActionDataScope.Provider>
+  );
 }
 
 export default function ConsoleScopeProvider({
+  access,
   initial,
-  permissions,
   children,
 }: {
+  access: string;
   initial: ConsoleScopeState;
-  permissions: readonly Permission[];
   children: React.ReactNode;
 }) {
+  const { permissions } = useConsoleUser();
   const router = useRouter();
   const pathname = usePathname();
   const showError = useErrorToast();
-  const [state, setState] = useState(initial);
+  const [workspace, setWorkspace] = useState(() => startScope(initial));
   const [pending, startSwitch] = useTransition();
-  const [, startRefresh] = useTransition();
-  const current = useRef(state);
-
-  useEffect(() => {
-    current.current = state;
-  });
-
+  const current = useRef(workspace);
+  const refreshTicket = useRef(0);
+  const { state, revision, controller } = workspace;
   const kind = state.scope.kind;
 
   useEffect(() => {
     if (kind === "company" && platformOnlyPath(pathname)) router.replace(homePath(permissions, "company"));
   }, [kind, pathname, permissions, router]);
 
-  useEffect(() => relayOtherTabs(), []);
+  const invalidateRefresh = useCallback(() => ++refreshTicket.current, []);
+  const replace = useCallback(
+    (next: ConsoleScopeState) => {
+      const previous = current.current;
+      if (previous.state === next) return;
+      invalidateRefresh();
+      current.current = replaceScope(previous, next);
+      setWorkspace(current.current);
+    },
+    [invalidateRefresh],
+  );
 
-  useEffect(() => onWorkspaceChange((change: WorkspaceChange) => setState((previous) => applyChange(previous, change))), []);
+  useEffect(() => {
+    const stop = onWorkspaceChange((change) => replace(applyChange(current.current.state, change)));
+    const close = relayOtherTabs();
+    return () => {
+      invalidateRefresh();
+      stop();
+      close();
+    };
+  }, [invalidateRefresh, replace]);
 
   const switchTo = useCallback(
     (orgId: string | null) => {
-      if (orgId === scopeKey(current.current.scope)) return;
+      if (!current.current.state.canSwitch || orgId === scopeKey(current.current.state.scope)) return;
+      invalidateRefresh();
       startSwitch(async () => {
-        const result = await setWorkspaceAction(orgId ?? "");
+        const result = await settleAction(() => setWorkspaceAction(orgId ?? ""));
         if (isActionFail(result)) {
           showError(result.error);
           return;
         }
-        notifyWorkspace({ orgId: result.orgId, alias: result.alias });
+        notifyWorkspace(result);
       });
     },
-    [showError],
+    [invalidateRefresh, showError],
   );
 
   const refresh = useCallback(() => {
-    startRefresh(async () => {
-      const result = await loadConsoleScopeAction();
-      if (isActionFail(result)) return;
-      const moved = scopeKey(result.scope) !== scopeKey(current.current.scope);
-      setState(result);
+    const ticket = invalidateRefresh();
+    void settleAction(loadConsoleScopeAction).then((result) => {
+      if (ticket !== refreshTicket.current || isActionFail(result)) return;
+      const moved = scopeKey(result.scope) !== scopeKey(current.current.state.scope);
+      replace(result);
       if (moved) {
         notifyWorkspace({
           orgId: scopeKey(result.scope),
@@ -118,18 +127,21 @@ export default function ConsoleScopeProvider({
         });
       }
     });
-  }, []);
+  }, [invalidateRefresh, replace]);
 
   const value = useMemo(
     () => ({
       ...state,
+      access,
       kind,
       shown: state.scope.kind === "company" || (state.canSwitch && state.companies.length > 0),
       pending,
+      revision,
+      signal: controller.signal,
       switchTo,
       refresh,
     }),
-    [state, kind, pending, switchTo, refresh],
+    [state, access, kind, pending, revision, controller, switchTo, refresh],
   );
 
   return <ConsoleScopeContext.Provider value={value}>{children}</ConsoleScopeContext.Provider>;

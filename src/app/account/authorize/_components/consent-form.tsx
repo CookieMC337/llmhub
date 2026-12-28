@@ -97,7 +97,7 @@ function ConsentInstances({ instances, pinned }: { instances: McpInstanceReadine
         {instances.map((instance) => (
           <li key={instance.slug}>
             <Card variant="secondary">
-              <Card.Content className="flex w-full flex-col items-start gap-2">
+              <Card.Content className="w-full items-start gap-2">
                 <div className="w-full min-w-0">
                   <p className="text-sm font-medium break-words text-foreground">{instance.name}</p>
                   <p className="font-mono text-xs break-all text-muted">{instance.slug}</p>

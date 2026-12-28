@@ -194,7 +194,7 @@ export default function ModelGroupDialog({
   }
 
   const previewCard = (
-    <Card variant="secondary" className="flex-row items-start gap-3" aria-live="polite">
+    <Card variant="secondary" className="flex-row items-start" aria-live="polite">
       <IconTile icon={Route} size="sm" tone={preview.summary.spread === "none" ? "warning" : "accent"} />
       <div className="min-w-0 space-y-1">
         <p className="text-xs text-muted">{t("previewTitle", { alias: alias.trim() || "alias" })}</p>

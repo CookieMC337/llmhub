@@ -152,7 +152,7 @@ test("the console users page sends callers without users:read or roles:manage ba
     await signedIn();
     recordedDb.reset({ Session: { first: () => sessionRow([...granted]) } });
     const render = () => UsersLayout({ children: "page" });
-    if (opens) assert.equal(await render(), "page", granted.join(","));
+    if (opens) assert.equal((await render()).props.children, "page", granted.join(","));
     else assert.equal(await redirectOf(render), "/", granted.join(","));
   }
 });
@@ -243,7 +243,7 @@ test("platform-only pages send the company scope back to the console home", asyn
       Session: { first: () => sessionRow([], { isOwner: true }) },
       Organization: { first: () => null },
     });
-    assert.equal(await render({ children: "page" }), "page", route);
+    assert.equal((await render({ children: "page" })).props.children, "page", route);
   }
 });
 

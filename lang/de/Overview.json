@@ -1,9 +1,11 @@
 {
   "title": "Übersicht",
   "subtitle": "Prüfe die Aktivität, Zugriffe und Warnungen deines Gateways.",
-  "updated": "Aktualisiert am {when} UTC.",
-  "polling": "Ohne Live-Daten aktualisiert sich die Übersicht alle {seconds, number, integer} Sekunden.",
+  "updated": "Aktualisiert am {when} UTC",
+  "refreshing": "Übersicht wird aktualisiert…",
+  "polling": "Aktualisierung alle {seconds, number, integer} Sekunden",
   "widgets": "Widgets",
+  "embedWidgets": "Widgets einbetten",
   "live": "Live-Anfragen",
   "outcomes": {
     "title": "Anfragen heute",
@@ -78,6 +80,13 @@
   "activity": {
     "title": "Letzte 7 Tage",
     "metric": "Nutzungskennzahl",
+    "metrics": {
+      "requests": "Anfragen",
+      "spend": "Ausgaben",
+      "tokens": "Token"
+    },
+    "average": "Tagesdurchschnitt",
+    "peak": "Höchstwert · {day}",
     "chart": "{metric} pro Tag (UTC)",
     "range": "{range} (UTC)",
     "total": {

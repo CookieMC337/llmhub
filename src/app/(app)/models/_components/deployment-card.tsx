@@ -37,7 +37,7 @@ export default function DeploymentCard({
   const providerName = provider?.name ?? "";
   const lockedOverride = Boolean(dep.providerId) && !canManageProviders;
   return (
-    <Card variant="secondary" className="gap-3">
+    <Card variant="secondary">
       <div className="grid gap-3 sm:grid-cols-2 sm:items-start">
         <ProviderSelect dep={dep} providers={providers} withCatalog={withCatalog} isDisabled={isDisabled} onChange={onChange} />
         <TextField fullWidth value={dep.model} onChange={(model) => onChange({ model })} isDisabled={isDisabled}>

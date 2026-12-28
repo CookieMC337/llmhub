@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "bun:test";
+import { isValidElement } from "react";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { NextRequest } from "next/server";
 import { homePath, NAV, navItemFor, visibleNav } from "@/app/(app)/_components/nav-data";
@@ -168,8 +169,11 @@ test("every console section checks its navigation permission on the server", asy
       await signedIn();
       recordedDb.reset({ Session: { first: () => sessionRow(granted) } });
       const render = () => Layout({ children: "page" });
-      if (opens) assert.equal(await render(), "page", `${section} ${granted.join(",")}`);
-      else assert.equal(await redirectOf(render), "/", `${section} without permissions`);
+      if (opens) {
+        const result = await render();
+        assert.ok(isValidElement<{ children: string }>(result));
+        assert.equal(result.props.children, "page", `${section} ${granted.join(",")}`);
+      } else assert.equal(await redirectOf(render), "/", `${section} without permissions`);
     }
   }
 });

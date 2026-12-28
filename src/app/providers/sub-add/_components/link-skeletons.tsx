@@ -33,7 +33,7 @@ export function OfferSkeleton() {
           <Card.Content className="gap-5">
             <div className="grid gap-2 sm:grid-cols-2">
               {[0, 1].map((kind) => (
-                <Card key={kind} variant="secondary" className="flex-row items-start gap-3">
+                <Card key={kind} variant="secondary" className="flex-row items-start">
                   <Skeleton className="size-9 shrink-0 rounded-lg" />
                   <div className="w-full min-w-0 space-y-2">
                     <Skeleton className="h-3.5 w-24 rounded-lg" />

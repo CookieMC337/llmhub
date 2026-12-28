@@ -26,7 +26,7 @@ export default function WidgetPreview({ config }: { config: EmbedConfig }) {
         <p className="text-sm font-medium text-foreground">{t("preview")}</p>
         <p className="text-xs text-muted">{t("previewHint")}</p>
       </div>
-      <Card variant="secondary" className="items-center p-4">
+      <Card variant="secondary" className="items-center">
         <div className="w-full overflow-x-auto">
           <iframe
             key={`${width}x${height}`}

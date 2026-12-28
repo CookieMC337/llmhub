@@ -9,6 +9,10 @@ import {
   retainLiveBuffer,
   sameLiveOutput,
 } from "@/lib/gateway/request-logs/log-live";
+import { recheckAccess } from "@/lib/auth/access-watch";
+import { listenToScopedSource } from "@/lib/updates/live-source";
+import { useConsoleScope } from "../../_components/console-scope";
+import { scopeKey } from "../../_components/scope-state";
 import { LIVE_STALE_MS, LIVE_WATCHDOG_MS } from "@/lib/updates/build-change";
 import { parseJsonOrNull } from "@/lib/utils/json";
 import type { LiveKeyUsage, LiveLogRows, LiveOutput, LogFilterValues, RunningRequest } from "@/types/logs";
@@ -42,6 +46,8 @@ function withSince(base: string, since: string | null): string {
 }
 
 export function useLogStream(filters: LogFilterValues | null, since: string | null, onRows: (batch: LiveLogRows) => void): LogStream {
+  const { access, scope, refresh, signal } = useConsoleScope();
+  const companyId = scopeKey(scope);
   const filterKey = filters ? JSON.stringify(filters) : null;
   const base = useMemo(() => (filterKey ? logLiveUrl(JSON.parse(filterKey) as LogFilterValues, null) : null), [filterKey]);
   const [state, setState] = useState<StreamState>(() => idle(base));
@@ -56,6 +62,7 @@ export function useLogStream(filters: LogFilterValues | null, since: string | nu
   useEffect(() => {
     if (!base || typeof EventSource === "undefined") return;
     let source: EventSource | null = null;
+    let detach: (() => void) | null = null;
     let lastEventAt = 0;
     let retryAt = 0;
     const runningRef = { current: NO_RUNNING as RunningRequest[] };
@@ -84,67 +91,83 @@ export function useLogStream(filters: LogFilterValues | null, since: string | nu
       bufferRef.current = NO_OUTPUT;
       const output = publish(NO_RUNNING);
       update((current) =>
-        current.connected || current.running.length || Object.keys(current.output).length
-          ? { connected: false, running: NO_RUNNING, output }
+        current.connected || current.key || current.running.length || Object.keys(current.output).length
+          ? { connected: false, running: NO_RUNNING, output, key: null }
           : null,
       );
     };
 
     const close = () => {
+      detach?.();
+      detach = null;
       source?.close();
       source = null;
     };
 
     const connect = () => {
+      if (signal?.aborted) return;
       close();
       lastEventAt = Date.now();
       const next = new EventSource(withSince(base, sinceRef.current));
       source = next;
-      next.addEventListener("rows", (event) => {
-        markOpen();
-        const batch = liveRowsOf(parseJsonOrNull(event.data));
-        if (!batch) return;
-        for (const row of batch.rows) sinceRef.current = laterOf(sinceRef.current, row.createdAt);
-        rowsListener.current(batch);
-        update((current) => ({ version: current.version + 1 }));
-      });
-      next.addEventListener("running", (event) => {
-        markOpen();
-        const running = liveRunningOf(parseJsonOrNull(event.data));
-        if (!running) return;
-        const items = running.items.length ? running.items : NO_RUNNING;
-        bufferRef.current = retainLiveBuffer(bufferRef.current, items);
-        const output = publish(items);
-        update((current) => (current.running === items && sameLiveOutput(current.output, output) ? null : { running: items, output }));
-      });
-      next.addEventListener("output", (event) => {
-        markOpen();
-        const parsed = liveOutputOf(parseJsonOrNull(event.data));
-        if (!parsed) return;
-        const known = runningRef.current.find((item) => item.id === parsed.id);
-        if (known && known.output !== "live") return;
-        bufferRef.current = {
-          ...bufferRef.current,
-          [parsed.id]: { entries: parsed.entries, clipped: parsed.clipped },
-        };
-        const output = publish(runningRef.current);
-        update((current) => (sameLiveOutput(current.output, output) ? null : { output }));
-      });
-      next.addEventListener("key", (event) => {
-        markOpen();
-        const key = liveKeyUsageOf(parseJsonOrNull(event.data));
-        if (key) update(() => ({ key }));
-      });
-      next.addEventListener("ping", markOpen);
+
       const end = () => {
-        next.close();
-        if (source === next) markLost();
+        close();
+        markLost();
       };
-      next.addEventListener("restart", end);
-      next.addEventListener("expired", end);
-      next.addEventListener("error", () => {
-        if (source === next) markLost();
-      });
+      detach = listenToScopedSource(
+        next,
+        {
+          access,
+          companyId,
+          scopeChanged() {
+            end();
+            refresh();
+          },
+          open: markOpen,
+          restart: end,
+          expired() {
+            end();
+            recheckAccess();
+          },
+          error: markLost,
+        },
+        (message) => {
+          message("rows", (data) => {
+            const batch = liveRowsOf(parseJsonOrNull(data));
+            if (!batch) return;
+            for (const row of batch.rows) sinceRef.current = laterOf(sinceRef.current, row.createdAt);
+            rowsListener.current(batch);
+            update((current) => ({ version: current.version + 1 }));
+          });
+          message("running", (data) => {
+            const running = liveRunningOf(parseJsonOrNull(data));
+            if (!running) return;
+            const items = running.items.length ? running.items : NO_RUNNING;
+            bufferRef.current = retainLiveBuffer(bufferRef.current, items);
+            const output = publish(items);
+            update((current) => (current.running === items && sameLiveOutput(current.output, output) ? null : { running: items, output }));
+          });
+          message("output", (data) => {
+            const parsed = liveOutputOf(parseJsonOrNull(data));
+            if (!parsed) return;
+            const known = runningRef.current.find((item) => item.id === parsed.id);
+            if (known && known.output !== "live") return;
+            bufferRef.current = {
+              ...bufferRef.current,
+              [parsed.id]: { entries: parsed.entries, clipped: parsed.clipped },
+            };
+            const output = publish(runningRef.current);
+            update((current) => (sameLiveOutput(current.output, output) ? null : { output }));
+          });
+          message("key", (data) => {
+            const key = liveKeyUsageOf(parseJsonOrNull(data));
+            if (key) update(() => ({ key }));
+          });
+
+          message("ping", () => undefined);
+        },
+      );
     };
 
     const hidden = () => document.visibilityState === "hidden";
@@ -171,15 +194,17 @@ export function useLogStream(filters: LogFilterValues | null, since: string | nu
       markLost();
     };
 
+    signal?.addEventListener("abort", close, { once: true });
     if (!hidden()) connect();
     const timer = setInterval(watchdog, LIVE_WATCHDOG_MS);
     document.addEventListener("visibilitychange", visibility);
     return () => {
+      signal?.removeEventListener("abort", close);
       clearInterval(timer);
       document.removeEventListener("visibilitychange", visibility);
       close();
     };
-  }, [base]);
+  }, [base, access, companyId, refresh, signal]);
 
   return state.base === base ? state : idle(base);
 }

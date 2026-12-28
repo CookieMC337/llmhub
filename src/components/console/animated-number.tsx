@@ -1,14 +1,13 @@
 "use client";
 
+import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useFormatter, useLocale } from "next-intl";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formats, type NumberFormatName } from "@/i18n/formats";
 import { REDUCED_MOTION, useMediaQuery } from "@/lib/hooks/use-media-query";
 import { countPlan, frameFormat, numberSpec, restThreshold, springSettled, springStep, type SpringState } from "@/lib/utils/count-up";
 
 const LONGEST_FRAME_MS = 64;
-
-const subscribeNever = () => () => {};
 
 export default function AnimatedNumber({
   value,
@@ -24,11 +23,7 @@ export default function AnimatedNumber({
   const formatter = useFormatter();
   const locale = useLocale();
   const reduced = useMediaQuery(REDUCED_MOTION);
-  const mountedOnClient = useSyncExternalStore(
-    subscribeNever,
-    () => true,
-    () => false,
-  );
+  const mountedOnClient = useHydrated();
   const finalText = formatter.number(value, format);
   const spec = useMemo(() => numberSpec(locale, formats.number[format], value), [locale, format, value]);
   const frame = useMemo(() => frameFormat(spec), [spec]);

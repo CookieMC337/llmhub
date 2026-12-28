@@ -217,7 +217,7 @@ export default function ConnectionForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <Card variant="secondary" className="flex-row items-center gap-3">
+      <Card variant="secondary" className="flex-row items-center">
         <IconTile icon={PROVIDER_ICONS[provider]} size="lg" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-foreground">{t("providers.name", { provider })}</p>

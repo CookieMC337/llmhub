@@ -32,7 +32,7 @@ import { isActionFail } from "@/lib/http/action-result";
 import { CONNECT_BUDGET_PERIODS, CONNECT_LABEL_MAX, CONNECT_MAX_RPM } from "@/schemas/connect";
 import type { ConnectBudgetPeriod, ConnectShareCreated, ConnectShareView, ShareableAccount } from "@/types/connect";
 import { createConnectShareAction, updateConnectShareAction } from "../_action";
-import ConnectLoggingChip, { ConnectPiiChip } from "./connect-logging-chip";
+import ConnectPrivacyChips from "./connect-privacy-chips";
 import { CEILING_OPTIONS, reservePercent, sharedAccountIds } from "./connect-view";
 
 export default function ConnectShareDialog({
@@ -188,7 +188,7 @@ export default function ConnectShareDialog({
   );
 
   const missingNote = (icon: LucideIcon, text: string) => (
-    <Card variant="secondary" className="flex-row items-center gap-3">
+    <Card variant="secondary" className="flex-row items-center">
       <IconTile icon={icon} tone="neutral" />
       <p className="min-w-0 flex-1 text-sm text-muted">{text}</p>
     </Card>
@@ -434,8 +434,7 @@ export default function ConnectShareDialog({
         })}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted">{t("peerSees")}</span>
-          <ConnectLoggingChip logging={gatewayLogs && logContent ? "on" : "off"} />
-          <ConnectPiiChip pii={platformPii && inspectPii ? "on" : "off"} />
+          <ConnectPrivacyChips logging={gatewayLogs && logContent ? "on" : "off"} pii={platformPii && inspectPii ? "on" : "off"} />
         </div>
       </>
     ),

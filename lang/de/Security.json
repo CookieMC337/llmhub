@@ -1,6 +1,73 @@
 {
   "errors": {
-    "code": "{code, select, VALIDATION {Prüfe deine Eingaben und versuche es erneut.} INVALID_CREDENTIALS {E-Mail oder Passwort ist falsch.} RATE_LIMITED {Zu viele Versuche. Versuche es später erneut.} LOGIN_CHALLENGE_EXPIRED {Die Anmeldung ist abgelaufen. Melde dich erneut an.} INVALID_SECOND_FACTOR {Der Bestätigungscode ist ungültig.} SECOND_FACTOR_LOCKED {Zu viele fehlgeschlagene Bestätigungen. Versuche es später erneut.} TWO_FACTOR_ENROLLMENT_REQUIRED {Richte zuerst die Zwei-Faktor-Authentifizierung ein.} TWO_FACTOR_ALREADY_ENABLED {Die Zwei-Faktor-Authentifizierung ist bereits aktiv.} TWO_FACTOR_CHANGED {Die Zwei-Faktor-Authentifizierung hat sich geändert. Starte erneut.} PASSKEY_VERIFICATION_FAILED {Der Passkey konnte nicht bestätigt werden.} PASSKEY_CHALLENGE_EXPIRED {Die Passkey-Anfrage ist abgelaufen oder wurde abgebrochen. Versuche es erneut.} PASSKEY_LIMIT {Entferne einen Passkey, bevor du einen weiteren hinzufügst.} PASSKEY_EXISTS {Dieser Passkey ist bereits registriert.} PASSKEY_NOT_FOUND {Passkey nicht gefunden.} PASSKEYS_UNAVAILABLE {Passkeys brauchen eine HTTPS-App-URL mit Domainnamen.} PASSWORD_INCORRECT {Das aktuelle Passwort ist falsch.} PASSWORD_REUSED {Wähle ein anderes Passwort als das aktuelle.} PASSWORD_CHANGED {Das Passwort wurde zwischenzeitlich geändert. Melde dich erneut an.} WEAK_PASSWORD {Nutze mindestens 10 Zeichen mit einem Buchstaben und einer Zahl.} PASSWORD_GUESSABLE {Dieses Passwort ist zu leicht zu erraten. Vermeide gängige Passwörter sowie deinen Namen oder deine E-Mail.} CURRENT_SESSION {Beende die aktuelle Sitzung über Abmelden.} FORBIDDEN {Dafür fehlt dir die Berechtigung.} Forbidden {Dafür fehlt dir die Berechtigung.} Unauthorized {Deine Sitzung ist beendet. Melde dich erneut an.} INVALID_SCOPE {Du kannst keine Berechtigungen vergeben, die du selbst nicht hast.} ROLE_PROTECTED {Diese Rolle enthält Berechtigungen, die du nicht hast.} ROLE_EXISTS {Eine Rolle mit diesem Namen existiert bereits.} ROLE_IN_USE {Diese Rolle ist noch zugewiesen. Weise zuerst eine andere Rolle zu.} ROLE_CHANGED {Diese Rolle wurde zwischenzeitlich geändert. Lade neu und versuche es erneut.} ROLE_NOT_FOUND {Rolle nicht gefunden.} ROLE_NOT_TEMPLATE {Nur integrierte Rollen lassen sich zurücksetzen.} NAME_REQUIRED {Gib einen Namen mit mindestens 2 Zeichen ein.} USER_PROTECTED {Dieser Benutzer hat Berechtigungen, die du nicht hast.} OWNER_PROTECTED {Das Inhaberkonto ist geschützt.} ROLE_MANAGED {Diese Rolle kommt vom Identitätsanbieter. Ändere sie dort; LLM Hub übernimmt sie bei der nächsten Anmeldung.} CANNOT_SELF {Nutze für dein eigenes Konto die Kontoseite.} USER_EXISTS {Ein Benutzer mit diesem Namen oder dieser E-Mail existiert bereits.} USER_NOT_FOUND {Benutzer nicht gefunden.} USER_CHANGED {Dieser Benutzer wurde zwischenzeitlich geändert. Lade neu und versuche es erneut.} KEY_LIMIT {Du hast das Limit von 25 Management-Keys erreicht. Widerrufe zuerst einen.} SSO_REQUIRED {Melde dich über das Single Sign-on deiner Organisation an.} EMERGENCY_ACCESS_LIMIT {Höchstens 3 Konten können Notfallzugang haben. Entferne ihn zuerst bei einem anderen Konto.} NOT_FOUND {Nicht gefunden.} other {Etwas ist schiefgelaufen. Versuche es erneut.}}"
+    "code": {
+      "shared": {
+        "VALIDATION": "Prüfe deine Eingaben und versuche es erneut.",
+        "RATE_LIMITED": "Zu viele Versuche. Versuche es später erneut.",
+        "FORBIDDEN": "Dafür fehlt dir die Berechtigung.",
+        "Forbidden": "Dafür fehlt dir die Berechtigung.",
+        "Unauthorized": "Deine Sitzung ist beendet. Melde dich erneut an.",
+        "NOT_FOUND": "Nicht gefunden.",
+        "other": "Etwas ist schiefgelaufen. Versuche es erneut."
+      },
+      "login": {
+        "INVALID_CREDENTIALS": "E-Mail oder Passwort ist falsch.",
+        "LOGIN_CHALLENGE_EXPIRED": "Die Anmeldung ist abgelaufen. Melde dich erneut an.",
+        "SSO_REQUIRED": "Melde dich über das Single Sign-on deiner Organisation an."
+      },
+      "proof": {
+        "INVALID_SECOND_FACTOR": "Der Bestätigungscode ist ungültig.",
+        "SECOND_FACTOR_LOCKED": "Zu viele fehlgeschlagene Bestätigungen. Versuche es später erneut.",
+        "TWO_FACTOR_ENROLLMENT_REQUIRED": "Richte zuerst die Zwei-Faktor-Authentifizierung ein.",
+        "TWO_FACTOR_ALREADY_ENABLED": "Die Zwei-Faktor-Authentifizierung ist bereits aktiv.",
+        "TWO_FACTOR_CHANGED": "Die Zwei-Faktor-Authentifizierung hat sich geändert. Starte erneut."
+      },
+      "passkey": {
+        "PASSKEY_VERIFICATION_FAILED": "Der Passkey konnte nicht bestätigt werden.",
+        "PASSKEY_CHALLENGE_EXPIRED": "Die Passkey-Anfrage ist abgelaufen oder wurde abgebrochen. Versuche es erneut.",
+        "PASSKEY_LIMIT": "Entferne einen Passkey, bevor du einen weiteren hinzufügst.",
+        "PASSKEY_EXISTS": "Dieser Passkey ist bereits registriert.",
+        "PASSKEY_NOT_FOUND": "Passkey nicht gefunden.",
+        "PASSKEYS_UNAVAILABLE": "Passkeys brauchen eine HTTPS-App-URL mit Domainnamen."
+      },
+      "password": {
+        "PASSWORD_INCORRECT": "Das aktuelle Passwort ist falsch.",
+        "PASSWORD_REUSED": "Wähle ein anderes Passwort als das aktuelle.",
+        "PASSWORD_CHANGED": "Das Passwort wurde zwischenzeitlich geändert. Melde dich erneut an.",
+        "WEAK_PASSWORD": "Nutze mindestens 10 Zeichen mit einem Buchstaben und einer Zahl.",
+        "PASSWORD_GUESSABLE": "Dieses Passwort ist zu leicht zu erraten. Vermeide gängige Passwörter sowie deinen Namen oder deine E-Mail."
+      },
+      "account": {
+        "CURRENT_SESSION": "Beende die aktuelle Sitzung über Abmelden."
+      },
+      "managementKeys": {
+        "KEY_LIMIT": "Du hast das Limit von 25 Management-Keys erreicht. Widerrufe zuerst einen."
+      },
+      "grants": {
+        "INVALID_SCOPE": "Du kannst keine Berechtigungen vergeben, die du selbst nicht hast."
+      },
+      "roles": {
+        "ROLE_PROTECTED": "Diese Rolle enthält Berechtigungen, die du nicht hast.",
+        "ROLE_EXISTS": "Eine Rolle mit diesem Namen existiert bereits.",
+        "ROLE_IN_USE": "Diese Rolle ist noch zugewiesen. Weise zuerst eine andere Rolle zu.",
+        "ROLE_CHANGED": "Diese Rolle wurde zwischenzeitlich geändert. Lade neu und versuche es erneut.",
+        "ROLE_NOT_FOUND": "Rolle nicht gefunden.",
+        "ROLE_NOT_TEMPLATE": "Nur integrierte Rollen lassen sich zurücksetzen.",
+        "NAME_REQUIRED": "Gib einen Namen mit mindestens 2 Zeichen ein."
+      },
+      "users": {
+        "USER_PROTECTED": "Dieser Benutzer hat Berechtigungen, die du nicht hast.",
+        "OWNER_PROTECTED": "Das Inhaberkonto ist geschützt.",
+        "ROLE_MANAGED": "Diese Rolle kommt vom Identitätsanbieter. Ändere sie dort; LLM Hub übernimmt sie bei der nächsten Anmeldung.",
+        "CANNOT_SELF": "Nutze für dein eigenes Konto die Kontoseite.",
+        "USER_EXISTS": "Ein Benutzer mit diesem Namen oder dieser E-Mail existiert bereits.",
+        "USER_NOT_FOUND": "Benutzer nicht gefunden.",
+        "USER_CHANGED": "Dieser Benutzer wurde zwischenzeitlich geändert. Lade neu und versuche es erneut."
+      },
+      "emergency": {
+        "EMERGENCY_ACCESS_LIMIT": "Höchstens 3 Konten können Notfallzugang haben. Entferne ihn zuerst bei einem anderen Konto."
+      }
+    }
   },
   "codeLabel": "Authenticator-Code",
   "codeHint": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",

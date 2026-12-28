@@ -62,7 +62,7 @@ export default function UpdatesTab() {
               {view.canManage ? <UpdaterButtons updater={updater} onView={showUpdater} /> : null}
             </>
           ) : (
-            <UpdaterMissing withCommand />
+            <UpdaterMissing withCommand={view.canManage} />
           )}
         </Card.Content>
       </Card>

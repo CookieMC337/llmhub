@@ -34,7 +34,7 @@ export function CrawlRecognizedCard({
   const pages = mode === "sitemap" ? preview.matchedCount : preview.estimatedPages;
 
   return (
-    <Card variant="secondary" className="gap-3">
+    <Card variant="secondary">
       <div className="flex flex-wrap items-center gap-3">
         <IconTile icon={icon} tone={healthy(preview, mode) ? "success" : "warning"} size="lg" />
         <div className="min-w-0 flex-1">

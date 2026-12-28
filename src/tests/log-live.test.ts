@@ -256,6 +256,7 @@ test("logStream sends running requests, new rows, and key budget for its filters
   let spend = 1;
   const reader = logStream({
     sessionId: "session-logs-1",
+    webAccessKey: "viewer",
     scope,
     filters,
     sinceMs: NOW,
@@ -263,7 +264,7 @@ test("logStream sends running requests, new rows, and key budget for its filters
     pollMs: 60_000,
     heartbeatMs: 60_000,
     notifyMs: 0,
-    checkAccess: async () => liveAccess(["spend:read"], scope),
+    checkAccess: async () => liveAccess(["spend:read"], scope, "viewer"),
     sources: {
       async loadRows(requested, requestedScope, afterMs) {
         assert.equal(requested.keyId, "key-a");
@@ -315,6 +316,8 @@ test("logStream sends running requests, new rows, and key budget for its filters
   }).getReader();
   try {
     const first = await readUntil(reader, (text) => text.includes("event: key"));
+    assert.deepEqual(eventsOf(first, "access"), [{ key: "viewer", companyId: "org-a" }]);
+    assert.ok(first.indexOf("event: access") < first.indexOf("event: rows"));
     assert.equal(afterCalls[0], NOW - 5_000);
     const [rowsEvent] = eventsOf(first, "rows") as { rows: RequestLogRow[] }[];
     assert.deepEqual(
@@ -644,7 +647,38 @@ test("logStream sends live output only to a viewer who can read that org", async
   }
 });
 
-test("logStream ends with expired when the viewer loses spend access or changes scope", async () => {
+test("the web log stream closes before reading any rows if the viewer changes within a company", async () => {
+  const { liveAccess } = await import("@/lib/updates/live-stream");
+  const { logStream } = await import("@/lib/gateway/request-logs/log-stream");
+  const scope = { orgId: "org-a" };
+  let reads = 0;
+  const abort = new AbortController();
+  const reader = logStream({
+    sessionId: "web-session",
+    webAccessKey: "initial",
+    scope,
+    filters: parseLogFilters({}),
+    sinceMs: NOW,
+    signal: abort.signal,
+    checkAccess: async () => liveAccess(["spend:read"], scope, "changed"),
+    sources: {
+      loadRows: async () => {
+        reads++;
+        return { rows: [], newestMs: null, full: false };
+      },
+    },
+  }).getReader();
+  try {
+    const text = await readUntil(reader, (value) => value.includes("event:"));
+    assert.match(text, /event: expired/);
+    assert.equal(reads, 0);
+    assert.equal((await reader.read()).done, true);
+  } finally {
+    abort.abort();
+  }
+});
+
+test("logStream refuses the first batch when the viewer has changed scope", async () => {
   const { liveAccess } = await import("@/lib/updates/live-stream");
   const { logStream } = await import("@/lib/gateway/request-logs/log-stream");
   const abort = new AbortController();
@@ -667,10 +701,76 @@ test("logStream ends with expired when the viewer loses spend access or changes 
   }).getReader();
   try {
     const text = await readUntil(reader, (value) => value.includes("event: expired"));
-    assert.match(text, /event: running/);
+    assert.doesNotMatch(text, /event: (rows|running|output|key)/);
     assert.match(text, /event: expired/);
     assert.equal((await reader.read()).done, true);
   } finally {
     abort.abort();
   }
+});
+
+test("logStream withholds an in-flight batch while rechecking an existing grant", async () => {
+  const { liveAccess } = await import("@/lib/updates/live-stream");
+  const { logStream } = await import("@/lib/gateway/request-logs/log-stream");
+  const abort = new AbortController();
+  const scope = { orgId: "org-a" };
+  const batch = Promise.withResolvers<void>();
+  let checks = 0;
+  let loads = 0;
+  const reader = logStream({
+    sessionId: "session-logs-revoked",
+    scope,
+    filters: parseLogFilters({}),
+    sinceMs: NOW,
+    signal: abort.signal,
+    pollMs: 60_000,
+    heartbeatMs: 20,
+    accessCheckMs: 0,
+    checkAccess: async () => {
+      if (++checks === 1) return liveAccess(["spend:read"], scope);
+      batch.resolve();
+      await new Promise<void>((resolve) => queueMicrotask(resolve));
+      return liveAccess([], scope);
+    },
+    sources: {
+      async loadRows() {
+        loads++;
+        await batch.promise;
+        return { rows: [row("held", new Date(NOW).toISOString())], newestMs: NOW, full: false };
+      },
+    },
+  }).getReader();
+  try {
+    const text = await readUntil(reader, () => false);
+    assert.equal(loads, 1);
+    assert.equal(checks, 2);
+    assert.doesNotMatch(text, /event: (rows|running|output|key)/);
+    assert.match(text, /event: expired/);
+  } finally {
+    abort.abort();
+  }
+});
+
+test("logStream releases a failed initial check without fetching rows", async () => {
+  const { logStream } = await import("@/lib/gateway/request-logs/log-stream");
+  let loads = 0;
+  const reader = logStream({
+    sessionId: "session-logs-unavailable",
+    scope: {},
+    filters: parseLogFilters({}),
+    sinceMs: NOW,
+    signal: new AbortController().signal,
+    checkAccess: async () => {
+      throw new Error("unavailable");
+    },
+    sources: {
+      async loadRows() {
+        loads++;
+        return { rows: [], newestMs: null, full: false };
+      },
+    },
+  }).getReader();
+  const text = await readUntil(reader, () => false);
+  assert.equal(loads, 0);
+  assert.doesNotMatch(text, /event: (rows|running|output|key)/);
 });

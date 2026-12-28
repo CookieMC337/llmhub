@@ -183,7 +183,7 @@ export default function CatalogTab() {
         </div>
       ) : null}
 
-      <Card className="flex-row items-start gap-3">
+      <Card className="flex-row items-start">
         <IconTile icon={RefreshCw} tone={state ? "neutral" : "warning"} />
         <Card.Content className="space-y-1 text-sm">
           <p className="text-foreground">
@@ -332,14 +332,16 @@ export default function CatalogTab() {
         </div>
       )}
 
-      <AssignDialog
-        key={dialogKey}
-        state={assignState}
-        entry={assigning?.entry ?? null}
-        current={assigning?.alias ?? ""}
-        aliases={view.families.flatMap((family) => family.variants.map((group) => group.alias))}
-        onSaved={setView}
-      />
+      {view.canManage ? (
+        <AssignDialog
+          key={dialogKey}
+          state={assignState}
+          entry={assigning?.entry ?? null}
+          current={assigning?.alias ?? ""}
+          aliases={view.families.flatMap((family) => family.variants.map((group) => group.alias))}
+          onSaved={setView}
+        />
+      ) : null}
     </div>
   );
 }

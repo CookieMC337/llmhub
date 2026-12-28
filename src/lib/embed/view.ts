@@ -88,7 +88,7 @@ export function embedCopy(locale: AppLocale): Promise<EmbedCopy> {
 }
 
 async function buildCopy(locale: AppLocale): Promise<EmbedCopy> {
-  const messages = (await loadLocaleMessages(locale)) as Messages;
+  const messages = (await loadLocaleMessages(locale, { Embed: true })) as Messages;
   const t = createTranslator({ locale, messages, namespace: "Embed", formats });
   const label = (config: Pick<EmbedConfig, "metric" | "title">) => config.title || t(`metrics.${config.metric}.label`);
   const unavailable = t("unavailable");

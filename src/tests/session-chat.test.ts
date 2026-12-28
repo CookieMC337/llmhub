@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "bun:test";
+import { indexThreads, transcriptItems } from "@/app/(app)/logs/_components/session-transcript";
 import { requestTranscript } from "@/lib/gateway/request-logs/log-content";
 import { SessionChatBuilder, type ChatSource } from "@/lib/gateway/request-logs/session-chat";
 import type { TranscriptEntry } from "@/types/logs";
@@ -205,6 +206,48 @@ test("a later user message that names another request parents that thread", () =
   assert.deepEqual(threads[1]!.parent, { threadId: "r1", requestId: "r1", callId: "call_b" });
   assert.deepEqual(threads[0]!.turns[0]!.children, ["r2"]);
   assert.deepEqual(threads[0]!.turns[1]!.children, []);
+});
+
+test("the session transcript places each subagent once and keeps independent helpers separate", () => {
+  const builder = new SessionChatBuilder();
+  const spawn = { ...call, callId: "call_9", text: '{"requestId":"r2"}' };
+  builder.add(source("r1", [system, ask], [spawn, answer]));
+  builder.add(source("r2", [reviewer, ask], [answer]));
+  builder.add(source("r3", [{ ...system, text: "Write a title" }, ask], [answer]));
+  const threads = builder.threads();
+  threads[0]!.turns[0]!.children.push("r2", "r3", "missing");
+  threads[1]!.turns[0]!.children.push("r1");
+  const { main, children, others } = indexThreads(threads, "r1");
+  assert.equal(main, threads[0]);
+  assert.deepEqual(others, [threads[2]]);
+  assert.deepEqual(
+    transcriptItems(main!, children).map((item) => item.key),
+    ["r1:0", "r1:1", "r1:thread:r2", "r1:2", "r1:footer"],
+  );
+  assert.equal(
+    transcriptItems(threads[1]!, children).some((item) => item.type === "thread"),
+    false,
+  );
+});
+
+test("a missing call keeps a referenced subagent after the footer and a closed client omits the error row", () => {
+  const builder = new SessionChatBuilder();
+  builder.add(source("r1", [system, ask], [{ ...call, callId: "call_9", text: '{"requestId":"r2"}' }], { status: 499 }));
+  builder.add(source("r2", [reviewer, ask], [answer], { status: 500 }));
+  const threads = builder.threads();
+  const turn = threads[0]!.turns[0]!;
+  turn.output = [];
+  turn.children = [];
+  const { main, children, others } = indexThreads(threads, null);
+  assert.deepEqual(others, []);
+  assert.deepEqual(
+    transcriptItems(main!, children).map((item) => item.type),
+    ["entry", "footer", "thread"],
+  );
+  assert.deepEqual(
+    transcriptItems(threads[1]!, children).map((item) => item.type),
+    ["entry", "entry", "error", "footer"],
+  );
 });
 
 test("a subagent tool call id in the next thread's first user text links that thread", () => {

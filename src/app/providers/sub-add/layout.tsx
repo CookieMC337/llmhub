@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { createTranslator } from "next-intl";
+import { PUBLIC_MESSAGES } from "@/i18n/public-messages";
+import { loadLocaleMessages } from "@/i18n/messages";
+import RouteMessages from "@/i18n/route-messages";
+import { getLocale, getTranslations } from "next-intl/server";
 import BrandMark from "@/components/brand/brand-mark";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("SubAdd");
+  const locale = await getLocale();
+  const messages = await loadLocaleMessages(locale, { SubAdd: ["metaTitle"] });
+  const t = createTranslator({ locale, messages, namespace: "SubAdd" });
   return {
     title: t("metaTitle"),
     robots: { index: false, follow: false },
@@ -20,7 +26,7 @@ export default async function SubAddLayout({ children }: { children: React.React
           <BrandMark />
           <span className="text-sm font-semibold tracking-tight">{t("appName")}</span>
         </div>
-        {children}
+        <RouteMessages selection={PUBLIC_MESSAGES.subAdd}>{children}</RouteMessages>
       </div>
     </main>
   );

@@ -7,6 +7,7 @@ import { appLiveSessionAccess } from "@/lib/updates/live-stream";
 import { GET as searchRoute } from "@/app/api/app/v1/search/route";
 import { GET as liveRoute } from "@/app/api/app/v1/live/route";
 import { GET as logsLiveRoute } from "@/app/api/app/v1/logs/live/route";
+import { PUT as workspacePut } from "@/app/api/app/v1/session/workspace/route";
 import { appCall as call, signedInWithRole } from "./support/app-api";
 import { closeDatabase, uniqueName } from "./support/database";
 import { preserveSetting, TestData } from "./support/fixtures";
@@ -69,6 +70,35 @@ test("search composes the list services under the caller: each source keeps its 
   }
 });
 
+test("app live and log streams lose access when the same session selects another workspace", async () => {
+  const data = new TestData();
+  try {
+    const reader = await signedInWithRole(data, [P.TENANCY_READ, P.SPEND_READ], roleIds);
+    const session = await db.orm.public.Session.where({ userId: reader.user.id, kind: "app" }).firstOrThrow();
+    const acme = await data.org();
+    const globex = await data.org();
+    const select = async (orgId: string | null) => {
+      const result = await call(workspacePut, { method: "PUT", token: reader.token, body: { orgId } });
+      assert.equal(result.status, 200);
+    };
+    const platform = appLiveSessionAccess(null);
+    const first = appLiveSessionAccess(acme.id);
+    const second = appLiveSessionAccess(globex.id);
+    assert.ok(await platform(session.id, Date.now()));
+    await select(acme.id);
+    assert.equal(await platform(session.id, Date.now()), null);
+    assert.equal((await first(session.id, Date.now()))?.viewer.scope.orgId, acme.id);
+    await select(globex.id);
+    assert.equal(await first(session.id, Date.now()), null);
+    assert.equal((await second(session.id, Date.now()))?.viewer.scope.orgId, globex.id);
+    await select(null);
+    assert.equal(await second(session.id, Date.now()), null);
+    assert.ok(await platform(session.id, Date.now()));
+  } finally {
+    await data.cleanup();
+  }
+});
+
 test("the live streams on the mount refuse first, open as event streams, and stop for sessions that end or need the re-check", async () => {
   const restore = await preserveSetting("enterprise");
   const data = new TestData();
@@ -94,14 +124,14 @@ test("the live streams on the mount refuse first, open as event streams, and sto
     assert.match(res.headers.get("content-type") ?? "", /^text\/event-stream/);
     const stream = res.body!.getReader();
     let text = "";
-    for (let read = 0; read < 6 && !/event: /.test(text); read += 1) {
+    for (let read = 0; read < 6 && !/event: access/.test(text); read += 1) {
       const chunk = await stream.read();
       if (chunk.done) break;
       text += new TextDecoder().decode(chunk.value);
     }
-    assert.match(text, /event: /);
     controller.abort();
     await stream.cancel().catch(() => {});
+    assert.match(text, /event: access\ndata: \{"key":"[^"]+"\}\n\n/);
 
     const session = await db.orm.public.Session.where({ userId: reader.user.id, kind: "app" }).firstOrThrow();
     const check = appLiveSessionAccess(null);

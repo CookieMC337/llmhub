@@ -29,7 +29,7 @@ export default function LiveSessionCard({
   const answered = tile.last?.output ? tile.last : null;
 
   return (
-    <Card className="min-w-0 gap-3">
+    <Card className="min-w-0">
       <div className="flex min-w-0 items-start gap-3">
         <IconTile icon={agentIcon(tile.agent)} tone={generating ? "success" : "neutral"} size="sm" />
         <div className="min-w-0 flex-1 space-y-0.5">

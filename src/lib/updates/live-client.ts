@@ -26,7 +26,7 @@ const initialDiagnostics: LiveDiagnostics = {
 };
 
 type LiveStore = {
-  counts: Map<LiveTopic, number>;
+  subscriptions: Map<LiveTopic, Set<() => void>>;
   values: Partial<{ [T in LiveTopic]: LiveTopicValues[T] }>;
   listeners: Set<() => void>;
   topicListeners: Set<() => void>;
@@ -34,7 +34,7 @@ type LiveStore = {
 };
 
 const store: LiveStore = {
-  counts: new Map(),
+  subscriptions: new Map(),
   values: {},
   listeners: new Set(),
   topicListeners: new Set(),
@@ -50,7 +50,7 @@ function topicsChanged(): void {
 }
 
 export function wantedLiveTopics(): LiveTopic[] {
-  return LIVE_TOPICS.filter((topic) => (store.counts.get(topic) ?? 0) > 0);
+  return LIVE_TOPICS.filter((topic) => store.subscriptions.has(topic));
 }
 
 export function onWantedLiveTopics(listener: () => void): () => void {
@@ -61,18 +61,16 @@ export function onWantedLiveTopics(listener: () => void): () => void {
 }
 
 export function watchLiveTopic(topic: LiveTopic, onChange: () => void): () => void {
-  const before = store.counts.get(topic) ?? 0;
-  store.counts.set(topic, before + 1);
-  store.listeners.add(onChange);
-  if (before === 0) topicsChanged();
+  const subscribers = store.subscriptions.get(topic) ?? new Set<() => void>();
+  const notify = () => onChange();
+  subscribers.add(notify);
+  if (subscribers.size === 1) {
+    store.subscriptions.set(topic, subscribers);
+    topicsChanged();
+  }
   return () => {
-    store.listeners.delete(onChange);
-    const left = (store.counts.get(topic) ?? 1) - 1;
-    if (left > 0) {
-      store.counts.set(topic, left);
-      return;
-    }
-    store.counts.delete(topic);
+    if (!subscribers.delete(notify) || subscribers.size) return;
+    store.subscriptions.delete(topic);
     delete store.values[topic];
     topicsChanged();
   };
@@ -83,14 +81,26 @@ export function liveTopicValue<T extends LiveTopic>(topic: T): LiveTopicValues[T
 }
 
 export function receiveLiveEvent<T extends LiveTopic>(topic: T, data: unknown): void {
-  if (!store.counts.get(topic)) return;
+  const subscribers = store.subscriptions.get(topic);
+  if (!subscribers) return;
   const previous = liveTopicValue(topic);
   const next = applyLiveEvent(topic, previous, data);
   if (next === previous) return;
   if (next === null) delete store.values[topic];
   else (store.values as Record<LiveTopic, unknown>)[topic] = next;
-  if (topic === "usage") store.diagnostics = { ...store.diagnostics, lastUsageAt: next ? Date.now() : null };
-  emit();
+  if (topic === "usage") updateDiagnostics({ lastUsageAt: next ? Date.now() : null });
+  for (const listener of [...subscribers]) listener();
+}
+
+export function clearLiveScope(): void {
+  const previous = store.values;
+  store.values = {};
+  updateDiagnostics({ link: "connecting", lastUsageAt: null, lastOverviewPollAt: null, lastHeartbeatAt: null, heartbeatDelayMs: null });
+  for (const topic of LIVE_TOPICS) {
+    if (previous[topic]) {
+      for (const listener of [...(store.subscriptions.get(topic) ?? [])]) listener();
+    }
+  }
 }
 
 export function liveLink(): LiveDiagnostics["link"] {

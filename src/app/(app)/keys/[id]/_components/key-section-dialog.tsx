@@ -6,17 +6,11 @@ import { useTranslations } from "next-intl";
 import FormDialog from "@/components/console/form-dialog";
 import { useErrorToast } from "@/components/console/use-error-toast";
 import AccessWindowFields from "@/components/keys/access-window-fields";
-import {
-  AccountAccessFields,
-  BindingFields,
-  EndpointsField,
-  IpAllowlistField,
-  KeyNameField,
-  KeySwitchField,
-  ModelAccessFields,
-  RateLimitFields,
-  showsAccountFields,
-} from "@/components/keys/key-fields";
+import { AccountAccessFields, showsAccountFields } from "@/components/keys/account-access-fields";
+import { BindingFields, KeyNameField } from "@/components/keys/binding-fields";
+import { EndpointsField, IpAllowlistField, KeySwitchField } from "@/components/keys/key-fields";
+import { RateLimitFields } from "@/components/keys/limit-fields";
+import { ModelAccessFields } from "@/components/keys/model-access-fields";
 import { isActionFail } from "@/lib/http/action-result";
 import { draftAccessValid, draftBasicsValid, draftNetworkValid, draftOfKey, draftScheduleValid, keyFieldsOf } from "@/lib/keys/draft";
 import type { KeyDraft, KeyOptions, KeySection, VirtualKeyView } from "@/types/keys";

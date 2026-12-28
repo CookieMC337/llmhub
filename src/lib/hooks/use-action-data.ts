@@ -1,64 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { onWorkspaceChange } from "@/lib/auth/workspace-event";
-import { isActionFail, settleAction } from "@/lib/http/action-result";
-import type { ActionData, ActionDataUpdate, ActionLoader, ActionSnapshot } from "@/types/actions";
+import type { ActionData, ActionDataOptions, ActionLoader } from "@/types/actions";
+import { createActionData } from "./action-data";
 
-function applyUpdate<T>(update: ActionDataUpdate<T>, current: T): T {
-  return typeof update === "function" ? (update as (current: T) => T)(current) : update;
-}
+export const ActionDataScope = createContext<AbortSignal | null>(null);
 
-export function useActionData<T>(load: ActionLoader<T>, onLoad?: (data: T) => void): ActionData<T> {
-  const [snapshot, setSnapshot] = useState<ActionSnapshot<T>>({ data: null, error: null, pending: true });
-  const loader = useRef(load);
+export function useActionData<T>(load: ActionLoader<T>, onLoad?: (data: T) => void, options?: ActionDataOptions<T>): ActionData<T> {
+  const scope = useContext(ActionDataScope);
+  const [store] = useState(() => createActionData(load, options?.initialResult, scope));
   const listener = useRef(onLoad);
-  const latest = useRef(0);
-
   useEffect(() => {
     listener.current = onLoad;
-  });
+  }, [onLoad]);
 
-  const run = useCallback(async () => {
-    const ticket = ++latest.current;
-    const result = await settleAction(loader.current);
-    if (ticket !== latest.current) return;
-    if (isActionFail(result)) {
-      const error = result.error;
-      setSnapshot((current) => ({ ...current, error, pending: false }));
-      return;
-    }
-    setSnapshot({ data: result, error: null, pending: false });
-    listener.current?.(result);
-  }, []);
-
-  useEffect(() => {
-    void run();
-  }, [run]);
-
-  const reload = useCallback(() => {
-    setSnapshot((current) => ({ ...current, pending: true }));
-    void run();
-  }, [run]);
-
-  useEffect(
-    () =>
-      onWorkspaceChange(() => {
-        setSnapshot({ data: null, error: null, pending: true });
-        void run();
-      }),
-    [run],
-  );
-
-  const reloadWith = useCallback(
-    (next: ActionLoader<T>) => {
-      loader.current = next;
-      reload();
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const unsubscribe = store.subscribe(onChange, (data) => listener.current?.(data));
+      const stop = scope ? null : onWorkspaceChange(store.reset);
+      return () => {
+        stop?.();
+        unsubscribe();
+      };
     },
-    [reload],
+    [store, scope],
   );
-
-  const setData = useCallback((update: ActionDataUpdate<T>) => {
-    setSnapshot((current) => (current.data === null ? current : { ...current, data: applyUpdate(update, current.data) }));
-  }, []);
-
-  return { ...snapshot, reload, reloadWith, setData };
+  const snapshot = useSyncExternalStore(subscribe, store.read, store.read);
+  return { ...snapshot, reload: store.reload, reloadWith: store.reloadWith, setData: store.setData };
 }

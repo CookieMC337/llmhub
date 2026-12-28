@@ -89,6 +89,8 @@ export default function KeyDetailRoute({ params }: { params: Promise<{ id: strin
   const blockState = useOverlayState();
   const keyDialogs = useKeyDialogs({
     actions: KEY_ACTIONS,
+    canManage: data?.canManage ?? false,
+    canMcp: data?.canMcp ?? false,
     canBind: data?.canBind ?? false,
     canBudget: data?.canBudget ?? false,
     linkToDetail: false,
@@ -306,15 +308,17 @@ export default function KeyDetailRoute({ params }: { params: Promise<{ id: strin
           />
         </>
       ) : null}
-      <ConfirmDialog
-        state={blockState}
-        status="warning"
-        title={tDetail("blockConfirm.title", { name })}
-        description={tDetail("blockConfirm.description")}
-        confirmLabel={tDetail("blockAction", { blocked: "no" })}
-        cancelLabel={tCommon("cancel")}
-        onConfirm={() => toggleBlock(key)}
-      />
+      {data.canManage ? (
+        <ConfirmDialog
+          state={blockState}
+          status="warning"
+          title={tDetail("blockConfirm.title", { name })}
+          description={tDetail("blockConfirm.description")}
+          confirmLabel={tDetail("blockAction", { blocked: "no" })}
+          cancelLabel={tCommon("cancel")}
+          onConfirm={() => toggleBlock(key)}
+        />
+      ) : null}
       {keyDialogs.dialogs}
     </div>
   );

@@ -2,8 +2,7 @@
 
 import { runAction } from "@/lib/http/action-result";
 import { loadOverview } from "@/lib/console/overview";
-import { canOpen } from "../_components/nav-data";
 
-export async function loadOverviewAction() {
-  return runAction(() => loadOverview(canOpen));
+export async function loadOverviewAction(expectedCompanyId: string | null) {
+  return runAction(() => loadOverview(expectedCompanyId));
 }

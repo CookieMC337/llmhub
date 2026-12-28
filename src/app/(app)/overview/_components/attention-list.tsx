@@ -65,31 +65,33 @@ function AttentionRow({ item }: { item: OverviewAttention }) {
   );
 }
 
-export default function AttentionList({ data }: { data: OverviewPage }) {
+function AllClear({ data }: { data: OverviewPage }) {
   const t = useTranslations("Overview.attention");
   const format = useFormatter();
-  const items = data.attention;
-
-  if (!items.length) {
-    const checks: string[] = [];
-    if (data.keys || data.concepts.some((item) => item.id === "company" && item.href)) {
-      checks.push(t("budgets", { ratio: BUDGET_WARN_RATIO }));
-    }
-    if (data.providers) checks.push(t("providers"));
-    if (data.today) checks.push(t("requests"));
-    if (!checks.length) return null;
-    return (
-      <Card render={(props) => <section {...props} />} aria-label={t("empty")} className="justify-center">
-        <Card.Header className="flex-row items-start gap-3">
-          <IconTile icon={CircleCheck} tone="success" />
-          <div className="min-w-0">
-            <Card.Title>{t("empty")}</Card.Title>
-            <Card.Description>{t("description", { checks: format.list(checks, "enumeration") })}</Card.Description>
-          </div>
-        </Card.Header>
-      </Card>
-    );
+  const checks: string[] = [];
+  if (data.keys || data.concepts.some((item) => item.id === "company" && item.href)) {
+    checks.push(t("budgets", { ratio: BUDGET_WARN_RATIO }));
   }
+  if (data.providers) checks.push(t("providers"));
+  if (data.today) checks.push(t("requests"));
+  if (!checks.length) return null;
+  return (
+    <Card render={(props) => <section {...props} />} aria-label={t("empty")} className="justify-center">
+      <Card.Header className="flex-row items-start gap-3">
+        <IconTile icon={CircleCheck} tone="success" />
+        <div className="min-w-0">
+          <Card.Title>{t("empty")}</Card.Title>
+          <Card.Description>{t("description", { checks: format.list(checks, "enumeration") })}</Card.Description>
+        </div>
+      </Card.Header>
+    </Card>
+  );
+}
+
+export default function AttentionList({ data }: { data: OverviewPage }) {
+  const t = useTranslations("Overview.attention");
+  const items = data.attention;
+  if (!items.length) return <AllClear data={data} />;
 
   const more = items.slice(VISIBLE_ALERTS);
   return (

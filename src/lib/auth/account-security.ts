@@ -125,7 +125,13 @@ export async function changeOwnPassword(session: AuthenticatedSession, raw: unkn
   assertPasswordPolicy(input.newPassword, [session.user.email, session.user.username]);
   const throttleKey = `password-change:${userId}`;
   const reservation = await reserveAttempts([{ key: throttleKey, limit: PASSWORD_CHANGE_FAILURES, windowMs: LOGIN_ATTEMPT_WINDOW_MS }]);
-  const current = session.user.password;
+  const proof = await db.orm.public.Session.where({ id: session.sessionId, userId })
+    .where((row) => row.expiresAt.gt(new Date()))
+    .select("id")
+    .include("user", (user) => user.select("password", "blocked"))
+    .first();
+  if (!proof?.user || proof.user.blocked) throw new Error("Unauthorized");
+  const current = proof.user.password;
   const matches = await verifyPassword(current, input.currentPassword);
   if (!matches) throw new AuthError("PASSWORD_INCORRECT");
   await releaseAttempts(reservation);

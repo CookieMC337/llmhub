@@ -83,6 +83,8 @@ export default function KeysPage() {
     : null;
   const keyDialogs = useKeyDialogs({
     actions: KEY_ACTIONS,
+    canManage: data?.canManage ?? false,
+    canMcp: data?.canMcp ?? false,
     canBind: data?.canBind ?? false,
     canBudget: data?.canBudget ?? false,
     onSaved: upsertKey,
@@ -226,24 +228,28 @@ export default function KeysPage() {
         )}
       </div>
 
-      <BudgetDialog
-        key={`budget-${dialogKey}`}
-        state={budgetState}
-        target={budgetFor}
-        budget={budgetFor?.budget ?? null}
-        ancestors={budgetFor?.ancestors ?? []}
-        onSubmit={setBudgetAction}
-        onSaved={applyBudget}
-      />
-      <BoostDialog
-        key={`boost-${dialogKey}`}
-        state={boostState}
-        target={budgetFor}
-        budget={budgetFor?.budget ?? null}
-        onSubmit={addBoostAction}
-        onRemove={removeBoostAction}
-        onSaved={applyBudget}
-      />
+      {canBudget ? (
+        <>
+          <BudgetDialog
+            key={`budget-${dialogKey}`}
+            state={budgetState}
+            target={budgetFor}
+            budget={budgetFor?.budget ?? null}
+            ancestors={budgetFor?.ancestors ?? []}
+            onSubmit={setBudgetAction}
+            onSaved={applyBudget}
+          />
+          <BoostDialog
+            key={`boost-${dialogKey}`}
+            state={boostState}
+            target={budgetFor}
+            budget={budgetFor?.budget ?? null}
+            onSubmit={addBoostAction}
+            onRemove={removeBoostAction}
+            onSaved={applyBudget}
+          />
+        </>
+      ) : null}
       {keyDialogs.dialogs}
     </div>
   );

@@ -172,7 +172,7 @@ export default function TokenQuickDialog({
         </>
       )}
       <ExpiryField days={days} isDisabled={pending} onChange={setDays} />
-      <Card variant="secondary" className="flex-row flex-wrap items-center justify-between gap-3">
+      <Card variant="secondary" className="flex-row flex-wrap items-center justify-between">
         <p className="min-w-0 flex-1 basis-56 text-sm text-muted">{t("advanced")}</p>
         <Button size="sm" variant="secondary" onPress={onAdvanced} isDisabled={pending}>
           <SlidersHorizontal size={14} aria-hidden />

@@ -34,7 +34,7 @@ export default function RedeemResetButton({
   return (
     <>
       <ResetButton name={row.name} retry={redeem.retry} pending={redeem.pending} onPress={() => redeem.show()} />
-      {redeem.dialogs}
+      {redeem.renderDialogs()}
     </>
   );
 }

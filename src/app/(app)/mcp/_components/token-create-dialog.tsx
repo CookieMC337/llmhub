@@ -93,7 +93,7 @@ function ServerPicker({
   const tAccess = useTranslations("Mcp.access");
   const tQuick = useTranslations("McpAccess.quick");
   return (
-    <Card variant="secondary" className="gap-3">
+    <Card variant="secondary">
       {servers.map((server, index) => {
         const access = chosen[server.serverId];
         const ceiling = tAccess("level", { access: server.level });

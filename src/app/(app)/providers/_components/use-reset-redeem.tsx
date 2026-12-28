@@ -91,7 +91,7 @@ export function useResetRedeem({
     });
   }
 
-  const dialogs = (
+  const renderDialogs = () => (
     <>
       <ConfirmDialog
         state={confirmState}
@@ -122,5 +122,5 @@ export function useResetRedeem({
     </>
   );
 
-  return { pending, retry, show, dialogs };
+  return { pending, retry, show, renderDialogs };
 }

@@ -2,9 +2,8 @@
 
 import { createContext, useContext, useMemo } from "react";
 import type { Permission } from "@/types/auth";
-import type { ConsoleUser } from "./user-menu";
 
-type ConsoleUserValue = { user: ConsoleUser; permissions: readonly Permission[] };
+type ConsoleUserValue = { user: { email: string; username: string }; permissions: readonly Permission[] };
 
 const ConsoleUserContext = createContext<ConsoleUserValue>({ user: { email: "", username: "" }, permissions: [] });
 

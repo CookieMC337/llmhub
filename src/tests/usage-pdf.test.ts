@@ -268,7 +268,7 @@ test("usagePdf thins daily chart labels evenly and always labels the last day", 
 });
 
 test("usageStatsPdf notes how many label values the capped label table shows", async () => {
-  const messages = (await loadLocaleMessages("en")) as Messages;
+  const messages = (await loadLocaleMessages("en", { Usage: true, Common: true })) as Messages;
   const now = new Date("2026-10-07T12:00:00Z");
   const t = createTranslator({ locale: "en", messages, formats, timeZone: "UTC", now, namespace: "Usage" });
   const format = createFormatter({ locale: "en", formats, timeZone: "UTC", now });
@@ -331,7 +331,7 @@ test("drawHeader moves content up when a header has no metadata line", () => {
 });
 
 test("usageStatsPdf lists the scope and filters under the subtitle", async () => {
-  const messages = (await loadLocaleMessages("en")) as Messages;
+  const messages = (await loadLocaleMessages("en", { Usage: true, Common: true })) as Messages;
   const now = new Date("2026-10-07T12:00:00Z");
   const t = createTranslator({ locale: "en", messages, formats, timeZone: "UTC", now, namespace: "Usage" });
   const format = createFormatter({ locale: "en", formats, timeZone: "UTC", now });

@@ -6,7 +6,7 @@ import { KeyRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import StepDialog, { type DialogStep } from "@/components/console/step-dialog";
 import { useErrorToast } from "@/components/console/use-error-toast";
-import { isActionFail } from "@/lib/http/action-result";
+import { isActionFail, settleAction } from "@/lib/http/action-result";
 import {
   draftAccessValid,
   draftBasicsValid,
@@ -20,19 +20,11 @@ import type { ActionFail } from "@/types/actions";
 import type { IssuedKey, KeyBindingKind, KeyCreateInput, KeyDraft, KeyOptions, KeyPreset, KeyUpdateInput, VirtualKeyView } from "@/types/keys";
 import type { BudgetInput, BudgetResult } from "@/types/structure";
 import AccessWindowFields from "./access-window-fields";
-import {
-  AccountAccessFields,
-  BindingFields,
-  BudgetFields,
-  EndpointsField,
-  ExpiryField,
-  IpAllowlistField,
-  KeyNameField,
-  KeySwitchField,
-  ModelAccessFields,
-  RateLimitFields,
-  showsAccountFields,
-} from "./key-fields";
+import { AccountAccessFields, showsAccountFields } from "./account-access-fields";
+import { BindingFields, KeyNameField } from "./binding-fields";
+import { EndpointsField, ExpiryField, IpAllowlistField, KeySwitchField } from "./key-fields";
+import { BudgetFields, RateLimitFields } from "./limit-fields";
+import { ModelAccessFields } from "./model-access-fields";
 
 function initialKind(preset: KeyPreset | null, options: KeyOptions, canBind: boolean): KeyBindingKind {
   if (!canBind) return "internal";
@@ -68,13 +60,14 @@ export default function KeyDialog({
   );
   const [pending, start] = useTransition();
   const change = (patch: Partial<KeyDraft>) => setDraft((current) => ({ ...current, ...patch }));
+  const fieldProps = { draft, isDisabled: pending, onChange: change };
   const mode = editing ? "edit" : "create";
 
   function save(close: () => void) {
     start(async () => {
       const fields = keyFieldsOf(draft);
       if (editing) {
-        const result = await onUpdate({ ...fields, id: editing.token_id, blocked: draft.blocked });
+        const result = await settleAction(() => onUpdate({ ...fields, id: editing.token_id, blocked: draft.blocked }));
         if (isActionFail(result)) {
           showError(result.error);
           return;
@@ -84,7 +77,7 @@ export default function KeyDialog({
         close();
         return;
       }
-      const result = await onCreate({ ...fields, days: draft.days });
+      const result = await settleAction(() => onCreate({ ...fields, days: draft.days }));
       if (isActionFail(result)) {
         showError(result.error);
         return;
@@ -92,12 +85,14 @@ export default function KeyDialog({
       const { key: secret, ...created } = result.key;
       let row: VirtualKeyView = created;
       if (onBudget && draft.budget > 0) {
-        const budget = await onBudget({
-          kind: "key",
-          id: created.token_id,
-          maxBudget: draft.budget,
-          budgetDuration: draft.budgetPeriod,
-        });
+        const budget = await settleAction(() =>
+          onBudget({
+            kind: "key",
+            id: created.token_id,
+            maxBudget: draft.budget,
+            budgetDuration: draft.budgetPeriod,
+          }),
+        );
         if (isActionFail(budget)) showError(budget.error);
         else
           row = {
@@ -122,7 +117,7 @@ export default function KeyDialog({
       content: (
         <>
           <KeyNameField value={draft.alias} onChange={(alias) => change({ alias })} isDisabled={pending} />
-          <BindingFields draft={draft} options={options} canBind={canBind} isDisabled={pending} onChange={change} />
+          <BindingFields {...fieldProps} options={options} canBind={canBind} />
         </>
       ),
     },
@@ -133,11 +128,11 @@ export default function KeyDialog({
       isValid: draftAccessValid(draft),
       content: (
         <>
-          <ModelAccessFields draft={draft} options={options} isDisabled={pending} onChange={change} />
+          <ModelAccessFields {...fieldProps} options={options} />
           {showsAccountFields(draft, options) ? (
             <>
               <Separator />
-              <AccountAccessFields draft={draft} options={options} isDisabled={pending} onChange={change} />
+              <AccountAccessFields {...fieldProps} options={options} />
             </>
           ) : null}
         </>
@@ -152,11 +147,11 @@ export default function KeyDialog({
         <>
           {onBudget && !editing ? (
             <>
-              <BudgetFields draft={draft} isDisabled={pending} onChange={change} />
+              <BudgetFields {...fieldProps} />
               <Separator />
             </>
           ) : null}
-          <RateLimitFields draft={draft} isDisabled={pending} onChange={change} />
+          <RateLimitFields {...fieldProps} />
           {editing ? null : (
             <>
               <Separator />
@@ -175,7 +170,7 @@ export default function KeyDialog({
       content: (
         <>
           <IpAllowlistField value={draft.ips} isDisabled={pending} onChange={(ips) => change({ ips })} />
-          <EndpointsField draft={draft} isDisabled={pending} onChange={change} />
+          <EndpointsField {...fieldProps} />
           <Separator />
           <AccessWindowFields
             windows={draft.windows}

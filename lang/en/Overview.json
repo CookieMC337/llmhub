@@ -1,9 +1,11 @@
 {
   "title": "Overview",
   "subtitle": "Check gateway activity, access, and alerts.",
-  "updated": "Gateway activity as of {when} UTC.",
-  "polling": "Waiting for live data. The overview refreshes every {seconds, number, integer} seconds.",
+  "updated": "Updated {when} UTC",
+  "refreshing": "Refreshing the overview…",
+  "polling": "Refreshing every {seconds, number, integer} seconds",
   "widgets": "Widgets",
+  "embedWidgets": "Embed widgets",
   "live": "Live requests",
   "outcomes": {
     "title": "Request outcomes today",
@@ -78,6 +80,13 @@
   "activity": {
     "title": "Last 7 days",
     "metric": "Usage metric",
+    "metrics": {
+      "requests": "Requests",
+      "spend": "Spend",
+      "tokens": "Tokens"
+    },
+    "average": "Daily average",
+    "peak": "Peak · {day}",
     "chart": "{metric} by day (UTC)",
     "range": "{range} (UTC)",
     "total": {

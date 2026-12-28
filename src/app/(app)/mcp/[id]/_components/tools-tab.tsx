@@ -427,7 +427,7 @@ export default function ToolsTab({
       ) : null}
       {changed ? (
         <Card variant="secondary">
-          <Card.Content className="flex flex-wrap items-center justify-between gap-3">
+          <Card.Content className="flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-foreground">{t("server.tools.unsaved", { count: changed })}</p>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="tertiary" isDisabled={saving} onPress={() => reset(server)}>

@@ -104,7 +104,7 @@ export default function BoostDialog({
           <ul className="space-y-2">
             {budget.boosts.map((boost) => (
               <li key={boost.id}>
-                <Card variant="secondary" className="flex-row items-center justify-between gap-3 px-3 py-2">
+                <Card variant="secondary" className="flex-row items-center justify-between px-3 py-2">
                   <div className="min-w-0">
                     <p className="text-sm font-medium tabular-nums">{format.number(boost.amount, "currency")}</p>
                     <p className="text-xs text-muted">{t("expires", { date: new Date(boost.until) })}</p>

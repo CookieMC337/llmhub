@@ -167,7 +167,7 @@ export function ProviderGallery({ onPick }: { onPick: (provider: ConnectionProvi
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       {CONNECTION_PROVIDERS.map((provider) => (
-        <Card key={provider} variant="secondary" className="flex-row items-center gap-3">
+        <Card key={provider} variant="secondary" className="flex-row items-center">
           <IconTile icon={PROVIDER_ICONS[provider]} />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-foreground">{t("providers.name", { provider })}</p>
@@ -234,7 +234,7 @@ function ConnectionCard({
   }
 
   return (
-    <Card variant="secondary" className="gap-3">
+    <Card variant="secondary">
       <div className="flex flex-wrap items-start gap-3">
         <IconTile
           icon={PROVIDER_ICONS[connection.provider]}

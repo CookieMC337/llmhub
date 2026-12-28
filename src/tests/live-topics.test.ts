@@ -373,6 +373,137 @@ test("the browser store only keeps topics someone watches and tells the connecti
   stopTopics();
 });
 
+test("the web stream waits for the current workspace at hydration and again after each reconnect", async () => {
+  const { watchAccess } = await import("@/lib/auth/access-watch");
+  const { liveTopicValue, watchLiveTopic } = await import("@/lib/updates/live-client");
+  const { listenToLiveSource } = await import("@/lib/updates/live-source");
+  const events: string[] = [];
+  const track = (name: string) => () => {
+    events.push(name);
+  };
+  onTestFinished(watchAccess({ key: "viewer", check: async () => ({ key: "viewer" }), reload: track("reload") }));
+  onTestFinished(watchLiveTopic("usage", track("usage")));
+  function connect(companyId: string | null) {
+    const source = new EventTarget();
+    onTestFinished(
+      listenToLiveSource(source, {
+        access: "viewer",
+        companyId,
+        scopeChanged: track("refresh"),
+        open: track("open"),
+        status: track("status"),
+        expired: track("expired"),
+        restart: track("restart"),
+        error: track("error"),
+      }),
+    );
+    return (type: string, value: unknown = {}) => source.dispatchEvent(new MessageEvent(type, { data: JSON.stringify(value) }));
+  }
+  const usage = { at: 2, day: "2026-10-20", spend: 0, requests: 2, errors: 0, tokens: 0 };
+  const company = { key: "viewer", companyId: "acme" };
+  const platform = { key: "viewer", companyId: null };
+  const stale = connect(null);
+  stale("status", { ...SNAPSHOT, canRead: false, canManage: false });
+  stale("ping", Date.now());
+  stale("usage", usage);
+  stale("access", company);
+  stale("access", platform);
+  stale("usage", usage);
+  assert.deepEqual(events, ["refresh"]);
+  assert.equal(liveTopicValue("usage"), null);
+
+  const current = connect("acme");
+  current("access", company);
+  current("usage", usage);
+  assert.equal(liveTopicValue("usage")?.requests, 2);
+  current("error");
+  current("open");
+  current("usage", { ...usage, at: 3, requests: 3 });
+  current("access", platform);
+  current("usage", { ...usage, at: 4, requests: 4 });
+  assert.equal(liveTopicValue("usage")?.requests, 2);
+  assert.deepEqual(events, ["refresh", "open", "open", "usage", "error", "refresh"]);
+
+  events.length = 0;
+  for (const payload of [{ key: "viewer" }, { key: "viewer", companyId: 1 }, { ...platform, key: "other" }]) {
+    const invalid = connect(null);
+    invalid("access", payload);
+    invalid("access", platform);
+    invalid("usage", { ...usage, at: 5, requests: 5 });
+  }
+  assert.deepEqual(events, ["expired", "expired", "reload", "expired"]);
+  assert.equal(liveTopicValue("usage")?.requests, 2);
+});
+
+test("switching workspace drops live snapshots and ignores every event from a detached source", async () => {
+  const { clearLiveScope, liveTopicValue, liveDiagnostics, watchLiveTopic, wantedLiveTopics } = await import("@/lib/updates/live-client");
+  const { listenToLiveSource } = await import("@/lib/updates/live-source");
+  const source = new EventTarget();
+  const notices: string[] = [];
+  const track = (name: string) => () => {
+    notices.push(name);
+  };
+  const stopUsage = watchLiveTopic("usage", track("usage"));
+  const stopLimits = watchLiveTopic("limits", track("limits"));
+  const detach = listenToLiveSource(source, {
+    access: "viewer",
+    companyId: null,
+    scopeChanged: track("refresh"),
+    open: track("open"),
+    status: track("status"),
+    expired: track("expired"),
+    restart: track("restart"),
+    error: track("error"),
+  });
+  const data = JSON.stringify({ at: 2, day: "2026-10-20", spend: 0, requests: 2, errors: 0, tokens: 0 });
+  try {
+    source.dispatchEvent(new MessageEvent("access", { data: JSON.stringify({ key: "viewer", companyId: null }) }));
+    source.dispatchEvent(new MessageEvent("usage", { data }));
+    assert.equal(liveTopicValue("usage")?.requests, 2);
+    assert.deepEqual(notices, ["open", "open", "usage"]);
+    detach();
+    clearLiveScope();
+    assert.equal(liveTopicValue("usage"), null);
+    assert.equal(liveDiagnostics().lastUsageAt, null);
+    assert.deepEqual(wantedLiveTopics(), ["limits", "usage"]);
+    for (const type of ["usage", "status", "access", "ping", "expired", "restart", "error"]) {
+      source.dispatchEvent(new MessageEvent(type, { data }));
+    }
+    assert.equal(liveTopicValue("usage"), null);
+    assert.deepEqual(notices, ["open", "open", "usage", "usage"]);
+  } finally {
+    detach();
+    stopUsage();
+    stopLimits();
+  }
+});
+
+test("a failed permission recheck closes the live stream instead of retaining previous grants", async () => {
+  const { liveAccess, liveStream } = await import("@/lib/updates/live-stream");
+  const abort = new AbortController();
+  let checks = 0;
+  const reader = liveStream({
+    sessionId: "session-recheck",
+    access: liveAccess(["spend:read"]),
+    signal: abort.signal,
+    heartbeatMs: 5,
+    accessCheckMs: 0,
+    loadSnapshot: async () => SNAPSHOT,
+    checkAccess: async () => {
+      checks++;
+      throw new Error("unavailable");
+    },
+  }).getReader();
+  try {
+    const text = await readUntil(reader, (value) => value.split("event: ping").length > 2);
+    assert.match(text, /event: ping/);
+    assert.equal(checks, 1);
+    assert.equal((await reader.read()).done, true);
+  } finally {
+    abort.abort();
+  }
+});
+
 test("the live diagnostic requires valid usage followed by a heartbeat and releases the subscription", async () => {
   const { testLiveUpdates, receiveLiveHeartbeat, receiveLiveEvent, wantedLiveTopics } = await import("@/lib/updates/live-client");
   jest.useFakeTimers({ toFake: ["setTimeout"] });
@@ -460,4 +591,35 @@ test("live diagnostics count only dropped connections, time valid updates and ke
   assert.equal(liveLink(), "unsupported");
   assert.equal(notices, stopped);
   setLiveLink("connecting");
+});
+
+test("live events completing during reauthorization stay within the confirmed scope", async () => {
+  const { liveAccess, liveStream } = await import("@/lib/updates/live-stream");
+  for (const keep of [true, false]) {
+    const scope = { orgId: "pending-check" };
+    const grant = liveAccess(["spend:read"], scope);
+    const batch = Promise.withResolvers<Counter>();
+    const feed = { ...counterFeed("usage", "spend:read", []), load: () => batch.promise };
+    let checks = 0;
+    const reader = liveStream({
+      sessionId: "session-pending",
+      access: grant,
+      topics: ["usage"],
+      signal: new AbortController().signal,
+      heartbeatMs: 20,
+      accessCheckMs: 0,
+      loadSnapshot: async () => SNAPSHOT,
+      feeds: { usage: feed },
+      checkAccess: async () => {
+        if (++checks > 1) return null;
+        batch.resolve({ state: 42 });
+        await new Promise<void>((resolve) => queueMicrotask(resolve));
+        return keep ? grant : liveAccess([], scope);
+      },
+    }).getReader();
+    const text = await readUntil(reader, () => false);
+    assert.equal(text.includes('"value":42'), keep);
+    assert.equal(text.includes('"revoked":true'), !keep);
+    assert.match(text, /event: expired/);
+  }
 });

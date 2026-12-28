@@ -1,9 +1,13 @@
-import { buttonVariants, Card } from "@heroui/react";
+import { buttonVariants, Card, Skeleton } from "@heroui/react";
 import { ArrowRight } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Pie, PieChart } from "recharts";
+import dynamic from "next/dynamic";
 import { Link } from "@/i18n/routing";
 import type { OverviewTotals } from "@/types/console";
+
+const OutcomeRing = dynamic(() => import("./outcome-ring"), {
+  loading: () => <Skeleton className="size-27 rounded-full" />,
+});
 
 export default function RequestOutcomes({ today, logsHref }: { today: OverviewTotals; logsHref: string | null }) {
   const t = useTranslations("Overview.outcomes");
@@ -28,20 +32,8 @@ export default function RequestOutcomes({ today, logsHref }: { today: OverviewTo
       </Card.Header>
       <Card.Content className="flex-row flex-wrap items-center gap-5">
         <div className="relative grid place-items-center">
-          <div aria-hidden>
-            <PieChart width={108} height={108} accessibilityLayer={false}>
-              <Pie
-                data={outcomes}
-                dataKey="value"
-                innerRadius={39}
-                outerRadius={49}
-                startAngle={90}
-                endAngle={-270}
-                stroke="var(--surface)"
-                strokeWidth={2}
-                isAnimationActive={false}
-              />
-            </PieChart>
+          <div aria-hidden className="size-27">
+            <OutcomeRing outcomes={outcomes} />
           </div>
           <p className="absolute text-base font-semibold tabular-nums">
             <span className="sr-only">{t("rate")} </span>

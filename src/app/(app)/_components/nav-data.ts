@@ -75,6 +75,7 @@ export const NAV: NavSection[] = [
   },
 ];
 
+const NAV_ITEMS = NAV.flatMap((section) => section.items);
 const NO_NAV_HOME = "/account";
 
 function inScope(item: Pick<NavItem, "scope">, scope: ScopeKind): boolean {
@@ -101,20 +102,20 @@ export function canOpen(permissions: readonly Permission[], pathname: string, sc
 }
 
 export function homePath(permissions: readonly Permission[], scope: ScopeKind = "platform"): string {
-  const first = visibleNav(permissions, scope).flatMap((section) => section.items)[0];
+  const first = NAV_ITEMS.find((item) => canSee(permissions, item, scope));
   return first?.href ?? NO_NAV_HOME;
 }
 
 export function navItemFor(pathname: string, scope: ScopeKind): NavItem | undefined {
-  return NAV.flatMap((section) => section.items).find((item) => inScope(item, scope) && matchesPath(item, pathname));
+  return NAV_ITEMS.find((item) => inScope(item, scope) && matchesPath(item, pathname));
 }
 
 export function isConsolePath(href: string): boolean {
   const pathname = href.split(/[?#]/, 1)[0] ?? "";
-  return NAV.some((section) => section.items.some((item) => matchesPath(item, pathname)));
+  return NAV_ITEMS.some((item) => matchesPath(item, pathname));
 }
 
 export function platformOnlyPath(pathname: string): boolean {
-  const matching = NAV.flatMap((section) => section.items).filter((item) => matchesPath(item, pathname));
+  const matching = NAV_ITEMS.filter((item) => matchesPath(item, pathname));
   return matching.length > 0 && matching.every((item) => item.scope === "platform");
 }

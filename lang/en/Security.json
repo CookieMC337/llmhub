@@ -1,6 +1,73 @@
 {
   "errors": {
-    "code": "{code, select, VALIDATION {Check your input and try again.} INVALID_CREDENTIALS {Email or password is incorrect.} RATE_LIMITED {Too many attempts. Try again later.} LOGIN_CHALLENGE_EXPIRED {The sign-in expired. Sign in again.} INVALID_SECOND_FACTOR {The verification code is not valid.} SECOND_FACTOR_LOCKED {Too many failed verification attempts. Try again later.} TWO_FACTOR_ENROLLMENT_REQUIRED {Set up two-factor authentication first.} TWO_FACTOR_ALREADY_ENABLED {Two-factor authentication is already active.} TWO_FACTOR_CHANGED {Two-factor authentication changed. Start again.} PASSKEY_VERIFICATION_FAILED {The passkey could not be verified.} PASSKEY_CHALLENGE_EXPIRED {The passkey request expired or was cancelled. Try again.} PASSKEY_LIMIT {Remove a passkey before adding another one.} PASSKEY_EXISTS {This passkey is already registered.} PASSKEY_NOT_FOUND {Passkey not found.} PASSKEYS_UNAVAILABLE {Passkeys need an HTTPS app URL with a domain name.} PASSWORD_INCORRECT {The current password is incorrect.} PASSWORD_REUSED {Choose a password that differs from the current one.} PASSWORD_CHANGED {The password changed in the meantime. Sign in again.} WEAK_PASSWORD {Use at least 10 characters with a letter and a number.} PASSWORD_GUESSABLE {This password is too easy to guess. Avoid common passwords and your name or email.} CURRENT_SESSION {Use sign out to end the current session.} FORBIDDEN {You do not have permission for this.} Forbidden {You do not have permission for this.} Unauthorized {Your session ended. Sign in again.} INVALID_SCOPE {You cannot grant permissions you do not hold.} ROLE_PROTECTED {This role contains permissions you do not hold.} ROLE_EXISTS {A role with this name already exists.} ROLE_IN_USE {This role is still assigned. Assign another role first.} ROLE_CHANGED {This role changed in the meantime. Reload and try again.} ROLE_NOT_FOUND {Role not found.} ROLE_NOT_TEMPLATE {Only built-in roles can be reset.} NAME_REQUIRED {Enter a name with at least 2 characters.} USER_PROTECTED {This user has permissions you do not hold.} OWNER_PROTECTED {The owner account is protected.} ROLE_MANAGED {This role comes from the identity provider. Change it there; LLM Hub applies it at the next sign-in.} CANNOT_SELF {Use your account page for your own account.} USER_EXISTS {A user with that username or email already exists.} USER_NOT_FOUND {User not found.} USER_CHANGED {This user changed in the meantime. Reload and try again.} KEY_LIMIT {You reached the limit of 25 management keys. Revoke one first.} SSO_REQUIRED {Sign in with your organization's single sign-on.} EMERGENCY_ACCESS_LIMIT {At most 3 accounts can have emergency access. Remove it from another account first.} NOT_FOUND {Not found.} other {Something went wrong. Try again.}}"
+    "code": {
+      "shared": {
+        "VALIDATION": "Check your input and try again.",
+        "RATE_LIMITED": "Too many attempts. Try again later.",
+        "FORBIDDEN": "You do not have permission for this.",
+        "Forbidden": "You do not have permission for this.",
+        "Unauthorized": "Your session ended. Sign in again.",
+        "NOT_FOUND": "Not found.",
+        "other": "Something went wrong. Try again."
+      },
+      "login": {
+        "INVALID_CREDENTIALS": "Email or password is incorrect.",
+        "LOGIN_CHALLENGE_EXPIRED": "The sign-in expired. Sign in again.",
+        "SSO_REQUIRED": "Sign in with your organization's single sign-on."
+      },
+      "proof": {
+        "INVALID_SECOND_FACTOR": "The verification code is not valid.",
+        "SECOND_FACTOR_LOCKED": "Too many failed verification attempts. Try again later.",
+        "TWO_FACTOR_ENROLLMENT_REQUIRED": "Set up two-factor authentication first.",
+        "TWO_FACTOR_ALREADY_ENABLED": "Two-factor authentication is already active.",
+        "TWO_FACTOR_CHANGED": "Two-factor authentication changed. Start again."
+      },
+      "passkey": {
+        "PASSKEY_VERIFICATION_FAILED": "The passkey could not be verified.",
+        "PASSKEY_CHALLENGE_EXPIRED": "The passkey request expired or was cancelled. Try again.",
+        "PASSKEY_LIMIT": "Remove a passkey before adding another one.",
+        "PASSKEY_EXISTS": "This passkey is already registered.",
+        "PASSKEY_NOT_FOUND": "Passkey not found.",
+        "PASSKEYS_UNAVAILABLE": "Passkeys need an HTTPS app URL with a domain name."
+      },
+      "password": {
+        "PASSWORD_INCORRECT": "The current password is incorrect.",
+        "PASSWORD_REUSED": "Choose a password that differs from the current one.",
+        "PASSWORD_CHANGED": "The password changed in the meantime. Sign in again.",
+        "WEAK_PASSWORD": "Use at least 10 characters with a letter and a number.",
+        "PASSWORD_GUESSABLE": "This password is too easy to guess. Avoid common passwords and your name or email."
+      },
+      "account": {
+        "CURRENT_SESSION": "Use sign out to end the current session."
+      },
+      "managementKeys": {
+        "KEY_LIMIT": "You reached the limit of 25 management keys. Revoke one first."
+      },
+      "grants": {
+        "INVALID_SCOPE": "You cannot grant permissions you do not hold."
+      },
+      "roles": {
+        "ROLE_PROTECTED": "This role contains permissions you do not hold.",
+        "ROLE_EXISTS": "A role with this name already exists.",
+        "ROLE_IN_USE": "This role is still assigned. Assign another role first.",
+        "ROLE_CHANGED": "This role changed in the meantime. Reload and try again.",
+        "ROLE_NOT_FOUND": "Role not found.",
+        "ROLE_NOT_TEMPLATE": "Only built-in roles can be reset.",
+        "NAME_REQUIRED": "Enter a name with at least 2 characters."
+      },
+      "users": {
+        "USER_PROTECTED": "This user has permissions you do not hold.",
+        "OWNER_PROTECTED": "The owner account is protected.",
+        "ROLE_MANAGED": "This role comes from the identity provider. Change it there; LLM Hub applies it at the next sign-in.",
+        "CANNOT_SELF": "Use your account page for your own account.",
+        "USER_EXISTS": "A user with that username or email already exists.",
+        "USER_NOT_FOUND": "User not found.",
+        "USER_CHANGED": "This user changed in the meantime. Reload and try again."
+      },
+      "emergency": {
+        "EMERGENCY_ACCESS_LIMIT": "At most 3 accounts can have emergency access. Remove it from another account first."
+      }
+    }
   },
   "codeLabel": "Authenticator code",
   "codeHint": "Enter the 6-digit code from your authenticator app.",

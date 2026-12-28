@@ -210,7 +210,7 @@ export default function FilesDialog({
                     <Card.Title>{t("upload.drop")}</Card.Title>
                     <Card.Description>{t("upload.hint", { limit })}</Card.Description>
                   </Card.Header>
-                  <Card.Content className="flex flex-wrap justify-center gap-1">
+                  <Card.Content className="flex-wrap justify-center">
                     {SHOWN_TYPES.map((type) => (
                       <Chip key={type} size="sm" variant="soft">
                         {type}

@@ -111,7 +111,7 @@ export default function InstancePersonalDialog({
     >
       {mine ? (
         <Card variant="secondary">
-          <Card.Content className="flex flex-wrap items-center justify-between gap-3">
+          <Card.Content className="flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <p className="text-sm font-medium text-foreground">
                 {login ? t("instances.personal.signedIn", { state: login.status }) : t("instances.personal.stored", { type: mine.authType })}

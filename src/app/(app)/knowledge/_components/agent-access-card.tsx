@@ -32,7 +32,7 @@ export default function AgentAccessCard({ storeId, storeName }: { storeId: strin
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           {PATHS.map(({ id, icon }) => (
-            <Card key={id} variant="secondary" className="flex-row items-start gap-3 p-3">
+            <Card key={id} variant="secondary" className="flex-row items-start p-3">
               <IconTile icon={icon} tone="neutral" size="sm" />
               <div className="min-w-0 flex-1 space-y-2">
                 <p className="text-sm font-medium text-foreground">{t("path", { path: id })}</p>

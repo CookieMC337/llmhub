@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
 import { Alert, Button, Drawer, Dropdown, Kbd, SearchField, Separator, Skeleton, Spinner, Tooltip, useOverlayState } from "@heroui/react";
 import { MessagesSquare, MoreHorizontal, Pencil, Pin, PinOff, RotateCcw, SearchX, SquarePen, Trash2, type LucideIcon } from "lucide-react";
@@ -27,14 +28,6 @@ const CLOCK_MS = 60_000;
 
 function subscribeNothing() {
   return () => {};
-}
-
-function useHydrated(): boolean {
-  return useSyncExternalStore(
-    subscribeNothing,
-    () => true,
-    () => false,
-  );
 }
 
 function useApplePlatform(): boolean {

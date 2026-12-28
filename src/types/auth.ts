@@ -120,7 +120,10 @@ export type AppDevice = {
 export type AuthenticatedSession = {
   error: false;
   sessionId: string;
-  user: Row<"User">;
+  user: Pick<
+    Row<"User">,
+    "id" | "username" | "email" | "blocked" | "isOwner" | "orgId" | "roleId" | "credentialsSuspendedAt" | "passwordChangedAt"
+  >;
   isOwner: boolean;
   role: SessionRole | null;
   permissions: Permission[];

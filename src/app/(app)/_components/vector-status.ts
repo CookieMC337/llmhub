@@ -13,53 +13,65 @@ const ALERT_STATES: readonly VectorHealthState[] = ["unconfigured", "unreachable
 type StatusStore = {
   value: VectorHealth | null;
   loadedAt: number;
-  loading: boolean;
+  request: symbol | null;
   listeners: Set<() => void>;
   stop: (() => void) | null;
 };
 
-const store: StatusStore = { value: null, loadedAt: 0, loading: false, listeners: new Set(), stop: null };
+const store: StatusStore = { value: null, loadedAt: 0, request: null, listeners: new Set(), stop: null };
 
 function emit() {
   for (const listener of store.listeners) listener();
 }
 
-function refresh(force: boolean) {
-  if (store.loading || (!force && Date.now() - store.loadedAt < REFRESH_MS)) return;
+function reset() {
+  store.value = null;
+  store.loadedAt = 0;
+  store.request = null;
+  emit();
+}
+
+function refresh() {
+  if (store.request || Date.now() - store.loadedAt < REFRESH_MS) return;
   if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-  store.loading = true;
+  const request = Symbol();
+  store.request = request;
   loadVectorStatusAction()
     .then(
       (result) => {
-        store.value = isActionFail(result) ? null : result;
+        if (store.request === request) store.value = isActionFail(result) ? null : result;
       },
       () => undefined,
     )
     .finally(() => {
-      store.loading = false;
+      if (store.request !== request) return;
+      store.request = null;
       store.loadedAt = Date.now();
       emit();
     });
 }
 
 function start(): () => void {
-  const timer = window.setInterval(() => refresh(false), REFRESH_MS);
-  const onFocus = () => refresh(false);
-  window.addEventListener("focus", onFocus);
-  document.addEventListener("visibilitychange", onFocus);
-  const stopWorkspace = onWorkspaceChange(() => refresh(true));
+  const timer = window.setInterval(refresh, REFRESH_MS);
+  window.addEventListener("focus", refresh);
+  document.addEventListener("visibilitychange", refresh);
+  const stopWorkspace = onWorkspaceChange(() => {
+    reset();
+    refresh();
+  });
   return () => {
     window.clearInterval(timer);
-    window.removeEventListener("focus", onFocus);
-    document.removeEventListener("visibilitychange", onFocus);
+    window.removeEventListener("focus", refresh);
+    document.removeEventListener("visibilitychange", refresh);
     stopWorkspace();
+    reset();
   };
 }
 
 function subscribe(listener: () => void): () => void {
   store.listeners.add(listener);
   store.stop ??= start();
-  refresh(false);
+  refresh();
   return () => {
     store.listeners.delete(listener);
     if (!store.listeners.size && store.stop) {
@@ -99,7 +111,7 @@ export function useVectorHealth(seed: VectorHealth | null, enabled = true): Vect
 const KNOWLEDGE_HREF = "/knowledge";
 
 export function useNavAlert(href: string): string | null {
-  const t = useTranslations("KnowledgeVector");
+  const t = useTranslations();
   const health = useVectorHealth(null, href === KNOWLEDGE_HREF);
-  return needsAttention(health) ? t("navAlert") : null;
+  return needsAttention(health) ? t("KnowledgeVector.navAlert") : null;
 }

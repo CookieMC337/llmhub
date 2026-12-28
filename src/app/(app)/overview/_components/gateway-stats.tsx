@@ -6,71 +6,90 @@ import type { OverviewPage, Tone } from "@/types/console";
 
 type Stat = {
   label: string;
-  value: number;
+  value: number | null;
   format?: NumberFormatName;
-  hint: string;
+  hint: string | null;
   icon: LucideIcon;
   tone: Tone;
 };
 
-const GRIDS = ["", "grid-cols-1", "grid-cols-2", "grid-cols-2 sm:grid-cols-3 max-sm:[&>*:last-child]:col-span-2", "grid-cols-2 lg:grid-cols-4"];
+type StatVisibility = { usage: boolean; keys: boolean; providers: boolean };
+type GatewayStatsProps = { data: OverviewPage; loading?: never } | { data?: never; loading: StatVisibility };
 
-export default function GatewayStats({ data }: { data: OverviewPage }) {
-  const t = useTranslations("Overview.stats");
+const GRID_COLUMNS: Record<number, string> = {
+  1: "grid-cols-1",
+  2: "grid-cols-2",
+  3: "grid-cols-2 sm:grid-cols-3 max-sm:[&>*:last-child]:col-span-2",
+  4: "grid-cols-2 lg:grid-cols-4",
+};
+
+function activityTone(value = 0): Tone {
+  return value > 0 ? "accent" : "neutral";
+}
+
+function providerTone(providers: OverviewPage["providers"] | undefined): Tone {
+  if (!providers?.total) return "neutral";
+  return providers.online < providers.total ? "warning" : "success";
+}
+
+export default function GatewayStats({ data, loading }: GatewayStatsProps) {
+  const t = useTranslations("Overview");
+  const { today, week, keys, providers } = data ?? {};
+  const show = loading ?? { usage: Boolean(today && week), keys: Boolean(keys), providers: Boolean(providers) };
   const stats: Stat[] = [];
-  if (data.today && data.week) {
+  if (show.usage) {
     stats.push(
       {
-        label: t("requestsToday"),
-        value: data.today.requests,
-        hint: t("weekRequests", { count: data.week.requests }),
+        label: t("stats.requestsToday"),
+        value: today?.requests ?? null,
+        hint: week ? t("stats.weekRequests", { count: week.requests }) : null,
         icon: Activity,
-        tone: data.today.requests > 0 ? "accent" : "neutral",
+        tone: activityTone(today?.requests),
       },
       {
-        label: t("spendToday"),
-        value: data.today.spend,
+        label: t("stats.spendToday"),
+        value: today?.spend ?? null,
         format: "money",
-        hint: t("weekSpend", { amount: data.week.spend }),
+        hint: week ? t("stats.weekSpend", { amount: week.spend }) : null,
         icon: CircleDollarSign,
-        tone: data.today.spend > 0 ? "accent" : "neutral",
+        tone: activityTone(today?.spend),
       },
     );
-    if (!data.providers || !data.keys) {
+    if (!show.providers || !show.keys) {
       stats.push({
-        label: t("tokensToday"),
-        value: data.today.tokens,
+        label: t("stats.tokensToday"),
+        value: today?.tokens ?? null,
         format: "compact",
-        hint: t("weekTokens", { count: data.week.tokens }),
+        hint: week ? t("stats.weekTokens", { count: week.tokens }) : null,
         icon: Coins,
-        tone: data.today.tokens > 0 ? "accent" : "neutral",
+        tone: activityTone(today?.tokens),
       });
     }
   }
-  if (data.keys) {
+  if (show.keys) {
     stats.push({
-      label: t("activeKeys"),
-      value: data.keys.active,
-      hint: t("keysTotal", { count: data.keys.total }),
+      label: t("stats.activeKeys"),
+      value: keys?.active ?? null,
+      hint: keys ? t("stats.keysTotal", { count: keys.total }) : null,
       icon: KeyRound,
-      tone: data.keys.active > 0 ? "accent" : "neutral",
+      tone: activityTone(keys?.active),
     });
   }
-  if (data.providers) {
+  if (show.providers) {
     stats.push({
-      label: t("providersOnline"),
-      value: data.providers.online,
-      hint: t("providersTotal", { count: data.providers.total }),
+      label: t("stats.providersOnline"),
+      value: providers?.online ?? null,
+      hint: providers ? t("stats.providersTotal", { count: providers.total }) : null,
       icon: Plug,
-      tone: data.providers.total === 0 ? "neutral" : data.providers.online < data.providers.total ? "warning" : "success",
+      tone: providerTone(providers),
     });
   }
 
   if (!stats.length) return null;
   return (
-    <div className={`grid gap-3 *:row-span-3 *:grid *:grid-rows-subgrid ${GRIDS[stats.length]}`}>
+    <div className={`grid gap-3 *:row-span-3 *:grid *:grid-rows-subgrid ${GRID_COLUMNS[stats.length]}`}>
       {stats.map((stat) => (
-        <StatCard key={stat.label} {...stat} />
+        <StatCard key={stat.label} {...stat} animateOnMount={false} />
       ))}
     </div>
   );

@@ -98,7 +98,7 @@ export default function LimitMeter({
   keys?: MeterKeys | null;
 }) {
   const t = useTranslations("Subscriptions.limits");
-  const tKeys = useTranslations("Subscriptions.keyUsage");
+  const tKeys = useTranslations("Subscriptions");
   const format = useFormatter();
   const resetTime = useResetTime();
   const { now } = resetTime;
@@ -144,15 +144,15 @@ export default function LimitMeter({
         <div className="space-y-1.5 pb-0.5">
           <KeyUsageBar
             size="sm"
-            label={tKeys("barLabel", { window: label })}
+            label={tKeys("keyUsage.barLabel", { window: label })}
             segments={keys.segments}
             used={used}
             tone={tone}
             nameOf={keys.nameOf}
-            freeLabel={tKeys("free")}
+            freeLabel={tKeys("keyUsage.free")}
             ceiling={mark}
           />
-          <KeyUsageLegend label={tKeys("legend", { window: label })} segments={keys.segments} tone={tone} nameOf={keys.shortNameOf} />
+          <KeyUsageLegend label={tKeys("keyUsage.legend", { window: label })} segments={keys.segments} tone={tone} nameOf={keys.shortNameOf} />
         </div>
       ) : null}
       {pending ? <ResetLine at={reset} reached={reached} full={!compact} /> : null}

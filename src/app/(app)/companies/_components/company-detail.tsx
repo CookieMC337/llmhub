@@ -130,6 +130,9 @@ export default function CompanyDetail({ orgId, back }: { orgId: string; back?: P
   const { data, setData } = page;
   const keyDialogs = useKeyDialogs({
     actions: KEY_ACTIONS,
+    canCreate: data?.canCreateKeys ?? false,
+    canManage: false,
+    canMcp: false,
     canBind: data?.canManage ?? false,
     canBudget: data?.canBudget ?? false,
     onSaved: (key) => setData((current) => withKey(current, key)),
@@ -462,57 +465,67 @@ export default function CompanyDetail({ orgId, back }: { orgId: string; back?: P
 
       <PageTabs label={org.alias} tabs={tabs} />
 
-      <NodeDialog
-        key={`node-${dialogKey}`}
-        state={nodeState}
-        kind={nodeForm.kind}
-        editingId={nodeForm.editingId}
-        orgId={org.id}
-        teamId={nodeForm.teamId}
-        data={data}
-        onSaved={(payload) => {
-          setData(payload);
-          if (nodeForm.kind === "org") consoleScope.refresh();
-        }}
-      />
-      <BudgetDialog
-        key={`budget-${dialogKey}`}
-        state={budgetState}
-        target={budgetTarget}
-        budget={budgetFor}
-        ancestors={budgetTarget ? chainOf(data, budgetTarget.kind, budgetTarget.id).slice(1) : []}
-        onSubmit={setBudgetAction}
-        onSaved={applyBudget}
-      />
-      <BoostDialog
-        key={`boost-${dialogKey}`}
-        state={boostState}
-        target={budgetTarget}
-        budget={budgetFor}
-        onSubmit={addBoostAction}
-        onRemove={removeBoostAction}
-        onSaved={applyBudget}
-      />
-      <PauseDialog
-        key={`pause-${dialogKey}`}
-        state={pauseState}
-        title={t("pause.title", { kind: pauseTarget?.kind ?? "other", name: pauseTarget?.alias ?? "" })}
-        description={t("pause.description", { kind: pauseTarget?.kind ?? "other" })}
-        submitLabel={t("pause.submit", { kind: pauseTarget?.kind ?? "other" })}
-        isSubmitDisabled={!pauseTarget}
-        onPause={pause}
-      />
-      <ConfirmDialog
-        state={deleteState}
-        title={t("detail.deleteTitle", { kind: removal?.kind ?? "other", alias: removal?.alias ?? "" })}
-        description={t("detail.deleteHint", { kind: removal?.kind ?? "other" })}
-        confirmLabel={tCommon("delete")}
-        cancelLabel={tCommon("cancel")}
-        pending={deleting}
-        onConfirm={() => {
-          if (removal) remove(removal);
-        }}
-      />
+      {data.canManage ? (
+        <NodeDialog
+          key={`node-${dialogKey}`}
+          state={nodeState}
+          kind={nodeForm.kind}
+          editingId={nodeForm.editingId}
+          orgId={org.id}
+          teamId={nodeForm.teamId}
+          data={data}
+          onSaved={(payload) => {
+            setData(payload);
+            if (nodeForm.kind === "org") consoleScope.refresh();
+          }}
+        />
+      ) : null}
+      {data.canBudget ? (
+        <>
+          <BudgetDialog
+            key={`budget-${dialogKey}`}
+            state={budgetState}
+            target={budgetTarget}
+            budget={budgetFor}
+            ancestors={budgetTarget ? chainOf(data, budgetTarget.kind, budgetTarget.id).slice(1) : []}
+            onSubmit={setBudgetAction}
+            onSaved={applyBudget}
+          />
+          <BoostDialog
+            key={`boost-${dialogKey}`}
+            state={boostState}
+            target={budgetTarget}
+            budget={budgetFor}
+            onSubmit={addBoostAction}
+            onRemove={removeBoostAction}
+            onSaved={applyBudget}
+          />
+        </>
+      ) : null}
+      {data.canManage ? (
+        <>
+          <PauseDialog
+            key={`pause-${dialogKey}`}
+            state={pauseState}
+            title={t("pause.title", { kind: pauseTarget?.kind ?? "other", name: pauseTarget?.alias ?? "" })}
+            description={t("pause.description", { kind: pauseTarget?.kind ?? "other" })}
+            submitLabel={t("pause.submit", { kind: pauseTarget?.kind ?? "other" })}
+            isSubmitDisabled={!pauseTarget}
+            onPause={pause}
+          />
+          <ConfirmDialog
+            state={deleteState}
+            title={t("detail.deleteTitle", { kind: removal?.kind ?? "other", alias: removal?.alias ?? "" })}
+            description={t("detail.deleteHint", { kind: removal?.kind ?? "other" })}
+            confirmLabel={tCommon("delete")}
+            cancelLabel={tCommon("cancel")}
+            pending={deleting}
+            onConfirm={() => {
+              if (removal) remove(removal);
+            }}
+          />
+        </>
+      ) : null}
       {keyDialogs.dialogs}
     </div>
   );

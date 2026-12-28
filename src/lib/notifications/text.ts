@@ -74,7 +74,7 @@ const tidy = (value: string) =>
     .trim();
 
 async function build(locale: NotificationLocale): Promise<NotificationText> {
-  const messages = (await loadLocaleMessages(locale)) as Messages;
+  const messages = (await loadLocaleMessages(locale, { Notifications: true })) as Messages;
   const t = createTranslator({ locale, messages, namespace: "Notifications" });
   const allTraffic = t("fallback.allTraffic");
   return {

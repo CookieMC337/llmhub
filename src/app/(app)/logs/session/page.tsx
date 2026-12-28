@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button, Tabs, useOverlayState } from "@heroui/react";
 import { Activity, ArrowLeft, Download, ListFilter } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -45,37 +45,54 @@ function viewOf(search: string): View {
 }
 
 export default function LogSessionPage() {
+  const t = useTranslations("Logs.sessions");
+  const router = useRouter();
+  const search = useSearchString();
+  const sessionRef = useMemo(() => refOf(search ?? ""), [search]);
+
+  return (
+    <div>
+      <Button size="sm" variant="tertiary" className="mb-4" onPress={() => router.push("/logs?tab=sessions")}>
+        <ArrowLeft size={14} aria-hidden />
+        {t("back")}
+      </Button>
+      {search === undefined ? (
+        <PageLoading icon={Activity} header tabs layout="chat" />
+      ) : sessionRef ? (
+        <SessionDetails key={JSON.stringify(sessionRef)} sessionRef={sessionRef} view={viewOf(search)} />
+      ) : (
+        <EmptyState icon={Activity} title={t("missing")} description={t("missingHint")} />
+      )}
+    </div>
+  );
+}
+
+function SessionDetails({ sessionRef, view }: { sessionRef: LogSessionRef; view: View }) {
   const t = useTranslations("Logs");
   const tSessions = useTranslations("Logs.sessions");
   const showError = useErrorToast();
   const router = useRouter();
   const session = useSessionFormat();
   const caller = useCallerLabels();
-  const search = useSearchString();
-  const sessionRef = useMemo(() => refOf(search ?? ""), [search]);
-  const view = viewOf(search ?? "");
   const [detail, setDetail] = useState<RequestLogDetail | null>(null);
   const detailState = useOverlayState();
-  const state = useActionData(() => {
-    const ref = refOf(window.location.search);
-    if (!ref) throw new Error("VALIDATION");
-    return loadLogSessionAction({ ref, page: 1 });
-  });
-  const { data, pending, setData } = state;
-  const page = data?.page ?? 1;
+  const [changingPage, setChangingPage] = useState(false);
+  const state = useActionData(
+    () => loadLogSessionAction({ ref: sessionRef, page: 1 }),
+    () => setChangingPage(false),
+  );
+  const { data, pending, reload } = state;
   const streamFilters = useMemo(
-    () => (sessionRef ? { ...NO_FILTERS, session: sessionRef.sessionId, keyId: sessionRef.keyId, userId: sessionRef.userId } : null),
+    () => ({ ...NO_FILTERS, session: sessionRef.sessionId, keyId: sessionRef.keyId, userId: sessionRef.userId }),
     [sessionRef],
   );
   const stream = useLogStream(data ? streamFilters : null, data?.session.lastAt ?? null, IGNORE_ROWS);
+  useLiveReload(Boolean(data) && !pending, stream, reload, Boolean(data?.session.active));
 
-  const refresh = useCallback(() => {
-    if (!sessionRef) return;
-    loadLogSessionAction({ ref: sessionRef, page }).then((res) => {
-      if (!isActionFail(res)) setData((current) => (current.page === res.page ? res : current));
-    });
-  }, [sessionRef, page, setData]);
-  useLiveReload(Boolean(data) && !pending, stream, refresh, Boolean(data?.session.active));
+  function changePage(page: number) {
+    setChangingPage(true);
+    state.reloadWith(() => loadLogSessionAction({ ref: sessionRef, page }));
+  }
 
   function openDetail(id: string) {
     setDetail(null);
@@ -90,45 +107,20 @@ export default function LogSessionPage() {
     });
   }
 
-  function showRequests(ref: LogSessionRef) {
+  function showRequests() {
     const params = new URLSearchParams();
-    const next = { ...NO_FILTERS, session: ref.sessionId, keyId: ref.keyId, userId: ref.userId };
-    for (const [key, value] of Object.entries(logFilterParams(next))) {
+    for (const [key, value] of Object.entries(logFilterParams(streamFilters))) {
       if (value !== null) params.set(key, value);
     }
     router.push(`/logs?${params.toString()}`);
   }
 
-  const back = (
-    <Button size="sm" variant="tertiary" className="mb-4" onPress={() => router.push("/logs?tab=sessions")}>
-      <ArrowLeft size={14} aria-hidden />
-      {tSessions("back")}
-    </Button>
-  );
-
-  if (search !== undefined && !sessionRef) {
-    return (
-      <div>
-        {back}
-        <EmptyState icon={Activity} title={tSessions("missing")} description={tSessions("missingHint")} />
-      </div>
-    );
-  }
-
-  if (!data || !sessionRef) {
-    return (
-      <div>
-        {back}
-        {state.error === null ? <PageLoading icon={Activity} header tabs layout="chat" /> : <LoadError state={state} />}
-      </div>
-    );
-  }
+  if (!data) return state.error === null ? <PageLoading icon={Activity} header tabs layout="chat" /> : <LoadError state={state} />;
 
   const summary = data.session;
 
   return (
-    <div>
-      {back}
+    <>
       <PageHeader
         icon={Activity}
         title={session.title(summary.agent)}
@@ -144,23 +136,11 @@ export default function LogSessionPage() {
         }
         actions={
           <div className="flex gap-2">
-            <Button variant="secondary" onPress={() => showRequests(sessionRef)}>
+            <Button variant="secondary" onPress={showRequests}>
               <ListFilter size={14} aria-hidden />
               {tSessions("showRequests")}
             </Button>
-            <Button
-              variant="secondary"
-              onPress={() =>
-                download(
-                  exportHref("requests", "csv", {
-                    ...NO_FILTERS,
-                    session: sessionRef.sessionId,
-                    keyId: sessionRef.keyId,
-                    userId: sessionRef.userId,
-                  }),
-                )
-              }
-            >
+            <Button variant="secondary" onPress={() => download(exportHref("requests", "csv", streamFilters))}>
               <Download size={14} aria-hidden />
               {tSessions("exportRequests")}
             </Button>
@@ -193,12 +173,7 @@ export default function LogSessionPage() {
       ) : (
         <>
           <RunningRequests items={stream.running} outputById={stream.output} className="mb-4" />
-          <SessionTrace
-            data={data}
-            pending={pending}
-            onPage={(next) => state.reloadWith(() => loadLogSessionAction({ ref: sessionRef, page: next }))}
-            onOpenRequest={openDetail}
-          />
+          <SessionTrace data={data} pending={changingPage} onPage={changePage} onOpenRequest={openDetail} />
         </>
       )}
       <LogDetailDialog
@@ -208,6 +183,6 @@ export default function LogSessionPage() {
           if (detail) download(`/internal-api/logs/${encodeURIComponent(detail.id)}/export?format=${format}`);
         }}
       />
-    </div>
+    </>
   );
 }

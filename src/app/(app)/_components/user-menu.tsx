@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useSyncExternalStore, useTransition } from "react";
+import { useHydrated } from "@/lib/hooks/use-hydrated";
+import { useRef, useTransition } from "react";
 import { Avatar, Dropdown, Header, Label, Separator, Tooltip } from "@heroui/react";
 import { ChevronsUpDown, LogOut, Moon, Palette, RefreshCw, Smartphone, Sun, UserRound } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
@@ -10,9 +11,8 @@ import { useErrorToast } from "@/components/console/use-error-toast";
 import { routing } from "@/i18n/routing";
 import { isActionFail } from "@/lib/http/action-result";
 import { setLocaleAction } from "../_action";
-import { BuildVersion, useBuildStatus } from "./build-status";
-
-export type ConsoleUser = { email: string; username: string };
+import { useBuildStatus } from "./build-status";
+import { useConsoleUser } from "./console-user";
 
 type Variant = "expanded" | "rail" | "drawer" | "compact";
 
@@ -27,13 +27,12 @@ const PLACEMENT = {
   compact: "bottom end",
 } as const;
 
-const subscribeNever = () => () => {};
-
 function initialsOf(username: string): string {
   return username.slice(0, 2).toUpperCase();
 }
 
-export default function UserMenu({ user, variant }: { user: ConsoleUser; variant: Variant }) {
+export default function UserMenu({ variant }: { variant: Variant }) {
+  const { user } = useConsoleUser();
   const t = useTranslations("Sidebar");
   const tCommon = useTranslations("Common");
   const format = useFormatter();
@@ -41,11 +40,7 @@ export default function UserMenu({ user, variant }: { user: ConsoleUser; variant
   const showError = useErrorToast();
   const build = useBuildStatus();
   const { resolvedTheme, setTheme } = useTheme();
-  const mounted = useSyncExternalStore(
-    subscribeNever,
-    () => true,
-    () => false,
-  );
+  const mounted = useHydrated();
   const isDark = mounted ? resolvedTheme !== "light" : true;
   const signOut = useRef<HTMLFormElement>(null);
   const [, startLocale] = useTransition();
@@ -112,7 +107,11 @@ export default function UserMenu({ user, variant }: { user: ConsoleUser; variant
               <Header>
                 <span className="block text-sm font-medium text-foreground break-words">{user.username}</span>
                 <span className="block text-xs text-muted break-words">{user.email}</span>
-                <BuildVersion />
+                {build ? (
+                  <p className="truncate text-xs text-muted" title={build.loaded}>
+                    {tCommon("version.current", { version: build.loaded })}
+                  </p>
+                ) : null}
               </Header>
               <Dropdown.Item id="account" href="/account" textValue={t("account")}>
                 <UserRound size={16} aria-hidden className="shrink-0 text-muted" />
@@ -154,7 +153,7 @@ export default function UserMenu({ user, variant }: { user: ConsoleUser; variant
               )}
               <Label>{tCommon("theme.toggle", { isDark: isDark ? "true" : "false" })}</Label>
             </Dropdown.Item>
-            <Dropdown.Item id="status" textValue={t("userMenu.checkStatus")} isDisabled={!build}>
+            <Dropdown.Item id="status" textValue={t("userMenu.checkStatus")} isDisabled={!build || build.checking}>
               <RefreshCw size={16} aria-hidden className="shrink-0 text-muted" />
               <Label>{t("userMenu.checkStatus")}</Label>
             </Dropdown.Item>

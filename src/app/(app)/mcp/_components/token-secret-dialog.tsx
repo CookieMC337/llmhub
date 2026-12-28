@@ -63,7 +63,7 @@ export default function TokenSecretDialog({
                 </div>
               </Modal.Header>
               <Modal.Body className="space-y-5">
-                <Card variant="secondary" className="gap-3">
+                <Card variant="secondary">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium text-foreground">{t("tokenLabel")}</p>
                     <CopyButton text={shown?.secret ?? ""} label={t("copyToken")} variant="secondary" showLabel />
@@ -77,7 +77,7 @@ export default function TokenSecretDialog({
                       <p className="text-sm font-medium text-foreground">{t("endpoints")}</p>
                       <p className="text-xs text-muted">{t(onConnect ? "endpointsHint" : "endpointsCopyHint")}</p>
                     </div>
-                    <Card variant="secondary" className="gap-3">
+                    <Card variant="secondary">
                       {endpoints.map((endpoint, index) => (
                         <Fragment key={endpoint.id}>
                           {index ? <Separator /> : null}

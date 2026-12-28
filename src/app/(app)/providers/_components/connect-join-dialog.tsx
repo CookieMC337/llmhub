@@ -83,7 +83,7 @@ export default function ConnectJoinDialog({
       onSubmit={join}
     >
       {target ? (
-        <Card variant="secondary" className="flex-row items-center gap-3">
+        <Card variant="secondary" className="flex-row items-center">
           <IconTile icon={Server} tone={needsPrivate ? "warning" : "success"} size="lg" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium break-words text-foreground">{target.host}</p>

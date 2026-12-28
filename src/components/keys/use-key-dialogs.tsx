@@ -1,17 +1,18 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition } from "react";
 import { toast, useOverlayState } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import ConfirmDialog from "@/components/console/confirm-dialog";
 import PauseDialog from "@/components/console/pause-dialog";
 import { useErrorToast } from "@/components/console/use-error-toast";
-import { isActionFail } from "@/lib/http/action-result";
+import { isActionFail, settleAction } from "@/lib/http/action-result";
 import type { ActionFail } from "@/types/actions";
 import type { IssuedKey, KeyCreateInput, KeyOptions, KeyPauseInput, KeyPreset, KeyUpdateInput, VirtualKeyView } from "@/types/keys";
-import type { McpKeyAccess, McpKeyAccessChoice } from "@/types/mcp";
+import type { McpKeyAccess } from "@/types/mcp";
 import type { BudgetInput, BudgetResult } from "@/types/structure";
 import KeyDialog from "./key-dialog";
+import type { KeyMcpSave } from "./key-mcp-access";
 import KeyMcpDialog from "./key-mcp-dialog";
 import KeySecretDialog, { type IssuedSecret } from "./key-secret-dialog";
 
@@ -23,7 +24,7 @@ export type KeyServerActions = {
   rotate: (id: string) => Promise<{ key: IssuedKey } | ActionFail>;
   revoke: (id: string) => Promise<{ id: string } | ActionFail>;
   loadMcp: (keyId: string) => Promise<McpKeyAccess | ActionFail>;
-  saveMcp: (input: { keyId: string; servers: McpKeyAccessChoice[]; serverIds?: string[] }) => Promise<McpKeyAccess | ActionFail>;
+  saveMcp: (input: KeyMcpSave) => Promise<McpKeyAccess | ActionFail>;
   setBudget?: (input: BudgetInput) => Promise<BudgetResult | ActionFail>;
 };
 
@@ -33,21 +34,11 @@ export type KeyChange = "created" | "updated" | "rotated";
 
 type KeyForm = { editing: VirtualKeyView | null; preset: KeyPreset | null; options: KeyOptions };
 
-const NO_OPTIONS: KeyOptions = {
-  companyId: "",
-  orgs: [],
-  teams: [],
-  projects: [],
-  members: [],
-  models: [],
-  templates: [],
-  canTemplates: false,
-  accounts: [],
-  canAccounts: false,
-};
-
 export function useKeyDialogs({
   actions,
+  canManage,
+  canCreate = canManage,
+  canMcp,
   canBind,
   canBudget = false,
   linkToDetail = true,
@@ -55,6 +46,9 @@ export function useKeyDialogs({
   onRevoked,
 }: {
   actions: KeyServerActions;
+  canManage: boolean;
+  canCreate?: boolean;
+  canMcp: boolean;
   canBind: boolean;
   canBudget?: boolean;
   linkToDetail?: boolean;
@@ -75,14 +69,19 @@ export function useKeyDialogs({
   const pauseState = useOverlayState();
   const rotateState = useOverlayState();
   const revokeState = useOverlayState();
-  const secretState = useOverlayState();
+  const secretState = useOverlayState({
+    isOpen: secret !== null,
+    onOpenChange: (open) => {
+      if (!open) setSecret(null);
+    },
+  });
 
   function reveal(row: VirtualKeyView, value: string, rotated: boolean) {
     setSecret({ id: row.token_id, name: row.key_alias || row.key_name, value, rotated });
-    secretState.open();
   }
 
   function openForm(next: KeyForm) {
+    if (next.editing ? !canManage : !canCreate) return;
     setForm(next);
     setDialogKey((n) => n + 1);
     keyState.open();
@@ -95,9 +94,10 @@ export function useKeyDialogs({
   }
 
   function resume(key: KeyTarget) {
+    if (!canManage) return;
     setBusy({ id: key.id, action: "resume" });
     start(async () => {
-      const result = await actions.resume(key.id);
+      const result = await settleAction(() => actions.resume(key.id));
       setBusy(null);
       if (isActionFail(result)) {
         showError(result.error);
@@ -110,7 +110,7 @@ export function useKeyDialogs({
 
   async function pause(hours: number): Promise<boolean> {
     if (!target) return false;
-    const result = await actions.pause({ id: target.id, hours });
+    const result = await settleAction(() => actions.pause({ id: target.id, hours }));
     if (isActionFail(result)) {
       showError(result.error);
       return false;
@@ -123,7 +123,7 @@ export function useKeyDialogs({
   function rotate(key: KeyTarget) {
     setBusy({ id: key.id, action: "rotate" });
     start(async () => {
-      const result = await actions.rotate(key.id);
+      const result = await settleAction(() => actions.rotate(key.id));
       setBusy(null);
       if (isActionFail(result)) {
         showError(result.error);
@@ -139,7 +139,7 @@ export function useKeyDialogs({
   function revoke(key: KeyTarget) {
     setBusy({ id: key.id, action: "revoke" });
     start(async () => {
-      const result = await actions.revoke(key.id);
+      const result = await settleAction(() => actions.revoke(key.id));
       setBusy(null);
       if (isActionFail(result)) {
         showError(result.error);
@@ -150,69 +150,72 @@ export function useKeyDialogs({
     });
   }
 
-  const notice: ReactNode = null;
-
   const dialogs = (
     <>
-      <KeyDialog
-        key={`key-${dialogKey}`}
-        state={keyState}
-        editing={form?.editing ?? null}
-        preset={form?.preset ?? null}
-        options={form?.options ?? NO_OPTIONS}
-        canBind={canBind}
-        onCreate={actions.create}
-        onUpdate={actions.update}
-        onBudget={canBudget ? actions.setBudget : undefined}
-        onSaved={(row, created) => {
-          onSaved(row, created ? "created" : "updated");
-          if (created) reveal(row, created, false);
-        }}
-      />
-      <KeySecretDialog state={secretState} secret={secret} linkToDetail={linkToDetail} />
-      <KeyMcpDialog
-        key={`mcp-${dialogKey}`}
-        state={mcpState}
-        keyId={mcpState.isOpen ? (target?.id ?? null) : null}
-        keyName={target?.name ?? ""}
-        onLoad={actions.loadMcp}
-        onSave={actions.saveMcp}
-      />
-      <PauseDialog
-        key={`pause-${dialogKey}`}
-        state={pauseState}
-        title={t("pause.title", { name: target?.name ?? "" })}
-        description={t("pause.description")}
-        submitLabel={t("pause.submit")}
-        isSubmitDisabled={!target}
-        onPause={pause}
-      />
-      <ConfirmDialog
-        state={rotateState}
-        title={t("rotateConfirm.title", { name: target?.name ?? "" })}
-        description={t("rotateConfirm.description")}
-        confirmLabel={t("rotate")}
-        cancelLabel={tCommon("cancel")}
-        onConfirm={() => {
-          if (target) rotate(target);
-        }}
-      />
-      <ConfirmDialog
-        state={revokeState}
-        title={t("revokeConfirm.title", { name: target?.name ?? "" })}
-        description={t("revokeConfirm.description")}
-        confirmLabel={t("revoke")}
-        cancelLabel={tCommon("cancel")}
-        onConfirm={() => {
-          if (target) revoke(target);
-        }}
-      />
+      {form && (form.editing ? canManage : canCreate) ? (
+        <KeyDialog
+          key={`key-${dialogKey}`}
+          state={keyState}
+          {...form}
+          canBind={canBind}
+          onCreate={actions.create}
+          onUpdate={actions.update}
+          onBudget={canBudget ? actions.setBudget : undefined}
+          onSaved={(row, created) => {
+            onSaved(row, created ? "created" : "updated");
+            if (created) reveal(row, created, false);
+          }}
+        />
+      ) : null}
+      {canCreate || canManage ? <KeySecretDialog state={secretState} secret={secret} linkToDetail={linkToDetail} /> : null}
+      {canMcp ? (
+        <KeyMcpDialog
+          key={`mcp-${dialogKey}`}
+          state={mcpState}
+          keyId={mcpState.isOpen ? (target?.id ?? null) : null}
+          keyName={target?.name ?? ""}
+          onLoad={actions.loadMcp}
+          onSave={actions.saveMcp}
+        />
+      ) : null}
+      {canManage ? (
+        <>
+          <PauseDialog
+            key={`pause-${dialogKey}`}
+            state={pauseState}
+            title={t("pause.title", { name: target?.name ?? "" })}
+            description={t("pause.description")}
+            submitLabel={t("pause.submit")}
+            isSubmitDisabled={!target}
+            onPause={pause}
+          />
+          <ConfirmDialog
+            state={rotateState}
+            title={t("rotateConfirm.title", { name: target?.name ?? "" })}
+            description={t("rotateConfirm.description")}
+            confirmLabel={t("rotate")}
+            cancelLabel={tCommon("cancel")}
+            onConfirm={() => {
+              if (target) rotate(target);
+            }}
+          />
+          <ConfirmDialog
+            state={revokeState}
+            title={t("revokeConfirm.title", { name: target?.name ?? "" })}
+            description={t("revokeConfirm.description")}
+            confirmLabel={t("revoke")}
+            cancelLabel={tCommon("cancel")}
+            onConfirm={() => {
+              if (target) revoke(target);
+            }}
+          />
+        </>
+      ) : null}
     </>
   );
 
   return {
     busy,
-    notice,
     dialogs,
     openCreate: (options: KeyOptions, preset: KeyPreset | null) => openForm({ editing: null, preset, options }),
     openEdit: (options: KeyOptions, key: VirtualKeyView) => openForm({ editing: key, preset: null, options }),

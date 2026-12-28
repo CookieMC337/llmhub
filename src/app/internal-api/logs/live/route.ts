@@ -1,3 +1,4 @@
+import { sessionAccessKey } from "@/lib/auth/console-scope";
 import { hasPerm, PERMISSIONS } from "@/lib/auth/permissions";
 import { spendScope } from "@/lib/auth/scope";
 import { getSession } from "@/lib/auth/session";
@@ -23,6 +24,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const stream = logStream({
     sessionId: session.sessionId,
+    webAccessKey: sessionAccessKey(session),
     scope: spendScope(session),
     filters: logFiltersFromSearch(url.search),
     sinceMs: liveSince(url.searchParams.get("since"), Date.now()),

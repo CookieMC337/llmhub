@@ -335,94 +335,104 @@ export default function SignInTab() {
         </Disclosure.Content>
       </Disclosure>
 
-      <IdentityProviderDialog key={editorKey} state={editor} view={view} provider={selected} onSaved={setData} />
-      <ProviderRolesDialog state={rolesDialog} provider={current} view={view} onSaved={setData} />
-      <ConfirmDialog
-        state={removal}
-        title={t("delete.title", { name: current?.name ?? "" })}
-        description={t("delete.description")}
-        confirmLabel={t("delete.action")}
-        cancelLabel={t("delete.cancel")}
-        pending={pending}
-        onConfirm={remove}
-        body={
-          current ? (
-            <div className="space-y-3">
-              <Card variant="secondary">
-                <Card.Header className="flex-row items-start gap-3">
-                  <KeyRound size={16} aria-hidden className="mt-0.5 shrink-0 text-accent" />
-                  <div className="min-w-0">
-                    <Card.Title className="break-words">{current.name}</Card.Title>
-                    <Card.Description className="break-words">{t("providers.summary", providerSummary(current, view.orgs))}</Card.Description>
-                  </div>
-                </Card.Header>
-              </Card>
-              {current.sessions ? (
-                <Alert status="warning">
-                  <Alert.Indicator />
-                  <Alert.Content className="min-w-0">
-                    <Alert.Description>{t("delete.sessions", { count: current.sessions })}</Alert.Description>
-                  </Alert.Content>
-                </Alert>
-              ) : null}
-              {current.scimGroups ? (
-                <Alert status="warning">
-                  <Alert.Indicator />
-                  <Alert.Content className="min-w-0">
-                    <Alert.Description>{t("delete.groups", { count: current.scimGroups })}</Alert.Description>
-                  </Alert.Content>
-                </Alert>
-              ) : null}
-              {current.identities ? <p className="text-sm text-muted">{t("delete.identities", { count: current.identities })}</p> : null}
-            </div>
-          ) : null
-        }
-      />
-      <StepUpDialog
-        state={issueStepUp}
-        title={t("scim.issueFor", { set: current?.scimTokenSet ? "true" : "false", name: current?.name ?? "" })}
-        description={t("scim.issueDescription", { set: current?.scimTokenSet ? "true" : "false" })}
-        confirmLabel={t("scim.issue", { set: current?.scimTokenSet ? "true" : "false" })}
-        onConfirm={async (code) => {
-          if (!current) return null;
-          const result = await issueScimTokenAction({ id: current.id, code });
-          if (isActionFail(result)) return result.error;
-          setData(result.view);
-          setIssued({ providerId: current.id, name: current.name, token: result.scimToken });
-          toast(t("scim.issued"), { variant: "success" });
-          return null;
-        }}
-      />
-      <StepUpDialog
-        state={revokeStepUp}
-        danger
-        title={t("scim.revokeFor", { name: current?.name ?? "" })}
-        description={t("scim.revokeDescription")}
-        confirmLabel={t("scim.revoke")}
-        onConfirm={async (code) => {
-          if (!current) return null;
-          const result = await revokeScimTokenAction({ id: current.id, code });
-          if (isActionFail(result)) return result.error;
-          setData(result);
-          if (issued?.providerId === current.id) setIssued(null);
-          toast(t("scim.revoked"), { variant: "success" });
-          return null;
-        }}
-      />
-      <StepUpDialog
-        state={legacyStepUp}
-        danger
-        title={t("scim.legacyTitle")}
-        description={t("scim.revokeDescription")}
-        confirmLabel={t("scim.revoke")}
-        onConfirm={async (code) => {
-          const result = await revokeLegacyScimAction({ code });
-          if (isActionFail(result)) return result.error;
-          setData(result);
-          toast(t("scim.revoked"), { variant: "success" });
-          return null;
-        }}
-      />
+      {view.canManage ? (
+        <>
+          <IdentityProviderDialog key={editorKey} state={editor} view={view} provider={selected} onSaved={setData} />
+          <ProviderRolesDialog state={rolesDialog} provider={current} view={view} onSaved={setData} />
+          <ConfirmDialog
+            state={removal}
+            title={t("delete.title", { name: current?.name ?? "" })}
+            description={t("delete.description")}
+            confirmLabel={t("delete.action")}
+            cancelLabel={t("delete.cancel")}
+            pending={pending}
+            onConfirm={remove}
+            body={
+              current ? (
+                <div className="space-y-3">
+                  <Card variant="secondary">
+                    <Card.Header className="flex-row items-start gap-3">
+                      <KeyRound size={16} aria-hidden className="mt-0.5 shrink-0 text-accent" />
+                      <div className="min-w-0">
+                        <Card.Title className="break-words">{current.name}</Card.Title>
+                        <Card.Description className="break-words">
+                          {t("providers.summary", providerSummary(current, view.orgs))}
+                        </Card.Description>
+                      </div>
+                    </Card.Header>
+                  </Card>
+                  {current.sessions ? (
+                    <Alert status="warning">
+                      <Alert.Indicator />
+                      <Alert.Content className="min-w-0">
+                        <Alert.Description>{t("delete.sessions", { count: current.sessions })}</Alert.Description>
+                      </Alert.Content>
+                    </Alert>
+                  ) : null}
+                  {current.scimGroups ? (
+                    <Alert status="warning">
+                      <Alert.Indicator />
+                      <Alert.Content className="min-w-0">
+                        <Alert.Description>{t("delete.groups", { count: current.scimGroups })}</Alert.Description>
+                      </Alert.Content>
+                    </Alert>
+                  ) : null}
+                  {current.identities ? <p className="text-sm text-muted">{t("delete.identities", { count: current.identities })}</p> : null}
+                </div>
+              ) : null
+            }
+          />
+        </>
+      ) : null}
+      {view.canManageScim ? (
+        <>
+          <StepUpDialog
+            state={issueStepUp}
+            title={t("scim.issueFor", { set: current?.scimTokenSet ? "true" : "false", name: current?.name ?? "" })}
+            description={t("scim.issueDescription", { set: current?.scimTokenSet ? "true" : "false" })}
+            confirmLabel={t("scim.issue", { set: current?.scimTokenSet ? "true" : "false" })}
+            onConfirm={async (code) => {
+              if (!current) return null;
+              const result = await issueScimTokenAction({ id: current.id, code });
+              if (isActionFail(result)) return result.error;
+              setData(result.view);
+              setIssued({ providerId: current.id, name: current.name, token: result.scimToken });
+              toast(t("scim.issued"), { variant: "success" });
+              return null;
+            }}
+          />
+          <StepUpDialog
+            state={revokeStepUp}
+            danger
+            title={t("scim.revokeFor", { name: current?.name ?? "" })}
+            description={t("scim.revokeDescription")}
+            confirmLabel={t("scim.revoke")}
+            onConfirm={async (code) => {
+              if (!current) return null;
+              const result = await revokeScimTokenAction({ id: current.id, code });
+              if (isActionFail(result)) return result.error;
+              setData(result);
+              if (issued?.providerId === current.id) setIssued(null);
+              toast(t("scim.revoked"), { variant: "success" });
+              return null;
+            }}
+          />
+          <StepUpDialog
+            state={legacyStepUp}
+            danger
+            title={t("scim.legacyTitle")}
+            description={t("scim.revokeDescription")}
+            confirmLabel={t("scim.revoke")}
+            onConfirm={async (code) => {
+              const result = await revokeLegacyScimAction({ code });
+              if (isActionFail(result)) return result.error;
+              setData(result);
+              toast(t("scim.revoked"), { variant: "success" });
+              return null;
+            }}
+          />
+        </>
+      ) : null}
     </div>
   );
 }

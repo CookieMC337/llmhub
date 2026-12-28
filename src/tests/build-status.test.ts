@@ -68,10 +68,12 @@ test("checks are due when never run or once their interval has passed", () => {
 
 test("the console polls only the version endpoint and the sidebar carries the update notices", async () => {
   const status = source("build-status.tsx");
-  assert.match(status, /fetch\("\/internal-api\/version", \{ cache: "no-store" \}\)/);
+  const connection = source("use-build-connection.ts");
+  const notice = source("build-notice.tsx");
+  assert.match(connection, /fetch\("\/internal-api\/version", \{ cache: "no-store", signal \}\)/);
   assert.match(status, /window\.location\.reload\(\)/);
-  assert.match(status, /rel="noreferrer noopener"/);
-  assert.match(status, /target="_blank"/);
+  assert.match(notice, /rel="noreferrer noopener"/);
+  assert.match(notice, /target="_blank"/);
 
   for (const file of ["console-topbar.tsx", "user-menu.tsx"]) {
     assert.doesNotMatch(source(file), /fetch\(|loadUpdateStatusAction|setInterval/, file);
@@ -82,52 +84,60 @@ test("the console polls only the version endpoint and the sidebar carries the up
   assert.ok(rendersComponent(topbar, importedAs(topbar, "./user-menu")));
 
   const sidebar = await readJsx(path.join(components, "sidebar.tsx"));
-  assert.ok(rendersComponent(sidebar, importedAs(sidebar, "./build-status", "BuildNotice")));
-  const userMenu = await readJsx(path.join(components, "user-menu.tsx"));
-  assert.ok(rendersComponent(userMenu, importedAs(userMenu, "./build-status", "BuildVersion")));
+  assert.ok(rendersComponent(sidebar, importedAs(sidebar, "./build-notice")));
+  assert.match(source("user-menu.tsx"), /tCommon\("version.current", \{ version: build.loaded \}\)/);
 
   const layout = await readJsx(path.join(root, "src/app/(app)/layout.tsx"));
   const provider = layout.elements.filter((element) => element.tag === importedAs(layout, "./_components/build-status"));
   assert.equal(provider.length, 1);
   assert.equal(provider[0]!.attributes.get("version"), "currentBuild()");
   const within = (element: JsxNode): JsxNode[] => [element, ...element.children.flatMap(within)];
+  const scope = layout.elements.find((element) => element.tag === importedAs(layout, "./_components/console-scope"));
+  assert.ok(scope && within(scope).includes(provider[0]!));
   assert.ok(within(provider[0]!).some((element) => element.tag === "Sidebar"));
 });
 
-test("before the first check the user menu shows the loaded version and no notice", async () => {
-  const { default: BuildStatusProvider, BuildNotice, BuildVersion } = await import("@/app/(app)/_components/build-status");
-  const messages = JSON.parse(readFileSync(path.join(root, "lang/en/Common.json"), "utf8"));
-  const html = renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
-      locale: "en",
-      timeZone: "UTC",
-      messages: { Common: messages },
-      children: createElement(BuildStatusProvider, {
-        version: "v2026.10.07.38e8b1b",
-        access: "owner",
-        children: [createElement(BuildNotice, { key: "notice", collapsed: false }), createElement(BuildVersion, { key: "version" })],
-      }),
-    }),
-  );
-  assert.equal(html, '<p class="truncate text-xs text-muted" title="v2026.10.07.38e8b1b">Version v2026.10.07.38e8b1b</p>');
+test("the layout passes user data once and the shell consumes the shared context", async () => {
+  const layout = await readJsx(path.join(root, "src/app/(app)/layout.tsx"));
+  const userProvider = importedAs(layout, "./_components/console-user");
+  for (const field of ["user", "permissions"]) {
+    assert.deepEqual(
+      layout.elements.filter((element) => element.attributes.has(field)).map((element) => element.tag),
+      [userProvider],
+    );
+  }
+  for (const file of ["console-scope.tsx", "console-navigation.tsx", "console-topbar.tsx", "user-menu.tsx"]) {
+    const component = await readJsx(path.join(components, file));
+    assert.equal(importedAs(component, "./console-user", "useConsoleUser"), "useConsoleUser");
+  }
 });
 
-test("without a notice the footer status slot keeps the version in place", async () => {
-  const { default: BuildStatusProvider, BuildNotice, BuildVersion } = await import("@/app/(app)/_components/build-status");
+test("before the first check both permission levels have a loaded version and no update notice", async () => {
+  const { default: BuildStatusProvider, useBuildStatus } = await import("@/app/(app)/_components/build-status");
+  const { default: BuildNotice } = await import("@/app/(app)/_components/build-notice");
   const messages = JSON.parse(readFileSync(path.join(root, "lang/en/Common.json"), "utf8"));
-  const html = renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
-      locale: "en",
-      timeZone: "UTC",
-      messages: { Common: messages },
-      children: createElement(BuildStatusProvider, {
-        version: "v2026.10.07.38e8b1b",
-        access: "owner",
-        children: createElement(BuildNotice, { collapsed: false, fallback: createElement(BuildVersion) }),
+  const version = "v2026.10.07.38e8b1b";
+  function Status() {
+    const status = useBuildStatus();
+    assert.equal(status?.update, null);
+    assert.equal(status?.liveConnected, false);
+    return status?.loaded;
+  }
+  for (const canReadUpdates of [true, false]) {
+    const html = renderToStaticMarkup(
+      createElement(NextIntlClientProvider, {
+        locale: "en",
+        timeZone: "UTC",
+        messages: { Common: messages },
+        children: createElement(BuildStatusProvider, {
+          version,
+          canReadUpdates,
+          children: [createElement(BuildNotice, { key: "notice", collapsed: false }), createElement(Status, { key: "version" })],
+        }),
       }),
-    }),
-  );
-  assert.equal(html, '<p class="truncate text-xs text-muted" title="v2026.10.07.38e8b1b">Version v2026.10.07.38e8b1b</p>');
+    );
+    assert.equal(html, version);
+  }
 });
 
 test("the server status menu and the updates settings credit the project and link to GitHub", async () => {

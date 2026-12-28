@@ -137,7 +137,7 @@ export default function BankedResets({
       {row.kind === "claude" && credits.checkedAt ? (
         <p className="text-xs text-muted">{t("checked", { when: format.relativeTime(new Date(credits.checkedAt), now) })}</p>
       ) : null}
-      {canRedeem ? redeem.dialogs : null}
+      {canRedeem ? redeem.renderDialogs() : null}
     </div>
   );
 }

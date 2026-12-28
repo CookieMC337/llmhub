@@ -145,7 +145,7 @@ export default function OverrideDialog({
       isValid: section === "rules" ? rulesValid : undefined,
       content: (
         <div className="space-y-5">
-          <Card variant="secondary" className="gap-3">
+          <Card variant="secondary">
             <Switch isSelected={custom} onChange={(next) => toggle(section, next)} isDisabled={pending || !target}>
               <Switch.Content>
                 <Switch.Control>

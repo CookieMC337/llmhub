@@ -14,7 +14,6 @@ import { columnSort, descriptorOf, sortByColumn, type ColumnSort, type SortValue
 import { Link } from "@/i18n/routing";
 import { setSearchParams } from "@/lib/hooks/use-search-param";
 import { useActionData } from "@/lib/hooks/use-action-data";
-import { isActionFail } from "@/lib/http/action-result";
 import type { DeploymentHealthView } from "@/types/provider-health";
 import { loadProviderHealthAction } from "../_action";
 import ResetCooldown from "./reset-cooldown";
@@ -68,25 +67,16 @@ export default function ProviderHealth() {
   const [showIdle, setShowIdle] = useState(false);
   const [sort, setSort] = useState<ColumnSort | null>(null);
   const health = useActionData(() => loadProviderHealthAction(DEFAULT_WINDOW));
-  const { data: report, setData: setReport, pending } = health;
-
-  function refresh(span: number) {
-    health.reloadWith(() => loadProviderHealthAction(span));
-  }
+  const { setData: setReport, pending, reload } = health;
+  const report = health.data?.minutes === minutes ? health.data : null;
 
   useEffect(() => {
-    let active = true;
     const timer = setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      loadProviderHealthAction(minutes).then((res) => {
-        if (active && !isActionFail(res)) setReport(res);
-      });
+      reload();
     }, POLL_MS);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [minutes, setReport]);
+    return () => clearInterval(timer);
+  }, [reload]);
 
   if (!report) {
     return health.error === null ? <PageLoading /> : <LoadError state={health} />;
@@ -198,8 +188,9 @@ export default function ProviderHealth() {
               selectedKey={String(minutes)}
               onSelectionChange={(key) => {
                 const next = Number(key) || DEFAULT_WINDOW;
+                if (minutes === next) return;
                 setMinutes(next);
-                refresh(next);
+                health.reloadWith(() => loadProviderHealthAction(next));
               }}
               aria-label={t("window")}
               fullWidth
@@ -221,7 +212,7 @@ export default function ProviderHealth() {
               </Select.Popover>
             </Select>
           </div>
-          <Button variant="secondary" isPending={pending} onPress={() => refresh(minutes)}>
+          <Button variant="secondary" isPending={pending} onPress={reload}>
             {({ isPending }) => (
               <>
                 {isPending ? <Spinner size="sm" color="current" /> : <RefreshCw size={14} aria-hidden />}

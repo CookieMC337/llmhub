@@ -139,7 +139,7 @@ function Diagnosis({
           const action = fixAction();
           return (
             <li key={step.check}>
-              <Card variant="secondary" className="gap-3 bg-danger/8">
+              <Card variant="secondary" className="bg-danger/8">
                 {line}
                 {hint ? <p className="text-sm text-muted">{t("fixHint", { kind: hint, label })}</p> : null}
                 {action ? <div className="flex flex-wrap gap-2">{action}</div> : null}

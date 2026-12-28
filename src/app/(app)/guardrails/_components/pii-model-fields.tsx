@@ -48,7 +48,7 @@ function PiiModelTester({ model }: { model: string }) {
   }
 
   return (
-    <Card variant="tertiary" className="gap-3">
+    <Card variant="tertiary">
       <Card.Header>
         <Card.Title>{t("tester")}</Card.Title>
         <Card.Description>{t("testerHint")}</Card.Description>

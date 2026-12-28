@@ -53,14 +53,14 @@ export default function KeySecretDialog({
                 </Alert>
                 <div className="space-y-2">
                   <p className="text-sm font-medium text-foreground">{t("keyLabel")}</p>
-                  <Card variant="secondary" className="flex-row flex-wrap items-center justify-between gap-3">
+                  <Card variant="secondary" className="flex-row flex-wrap items-center justify-between">
                     <code className="min-w-0 flex-1 basis-60 font-mono text-sm break-all text-foreground">{secret?.value}</code>
                     <CopyButton text={secret?.value ?? ""} label={t("copyKey")} variant="secondary" showLabel />
                   </Card>
                 </div>
                 <div className="space-y-2">
                   <p className="text-sm font-medium text-foreground">{t("baseUrl")}</p>
-                  <Card variant="secondary" className="flex-row items-center justify-between gap-3">
+                  <Card variant="secondary" className="flex-row items-center justify-between">
                     <code className="min-w-0 font-mono text-sm break-all text-foreground">{baseUrl}</code>
                     <CopyButton text={baseUrl} label={t("copyBaseUrl")} />
                   </Card>

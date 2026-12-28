@@ -1,20 +1,7 @@
 "use client";
 
-import { Button, Chip, Modal, Separator, Skeleton, Spinner, type useOverlayState } from "@heroui/react";
-import {
-  Cable,
-  CircleCheck,
-  CirclePause,
-  CloudOff,
-  Gauge,
-  KeyRound,
-  Link2,
-  LoaderCircle,
-  LogIn,
-  RefreshCw,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { Button, Modal, Separator, Skeleton, Spinner, type useOverlayState } from "@heroui/react";
+import { CircleCheck, CirclePause, CloudOff, Gauge, KeyRound, LoaderCircle, LogIn, RefreshCw, Users, type LucideIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import IconTile from "@/components/console/icon-tile";
 import { PlanBadge } from "@/components/console/subscription-badge";
@@ -24,13 +11,11 @@ import type { AccountState, LimitSnapshot, ProviderView } from "@/types/provider
 import type { Tone } from "@/types/console";
 import AccountKeyUsage from "./account-key-usage";
 import { accountRow } from "./account-rows";
-import { ACCOUNT_STATE_COLOR } from "./account-status";
 import BankedResets from "./banked-resets";
-import ConnectLoggingChip, { ConnectPiiChip } from "./connect-logging-chip";
-import { CeilingChip } from "./ceiling-mark";
 import KickoffDiagnostics from "./kickoff-diagnostics";
 import LimitMeter from "./limit-meter";
 import PolicyChips from "./policy-chips";
+import { useAccountPresentation } from "./use-account-presentation";
 import type { KeyUsageFeed } from "./use-key-usage";
 import { useResetTime } from "./use-reset-time";
 
@@ -84,6 +69,7 @@ export default function AccountDetailsDialog({
   const tError = useTranslations("Error");
   const tCommon = useTranslations("Common");
   const format = useFormatter();
+  const present = useAccountPresentation();
   const reset = useResetTime();
   const { now } = reset;
 
@@ -95,6 +81,7 @@ export default function AccountDetailsDialog({
             if (!row) return null;
             const account = accountRow(row, entry, reports, now.getTime());
             const { limits } = account;
+            const { status, badges, connectHint, subtitle } = present(account);
             return (
               <>
                 <Modal.Header className="flex-row items-start gap-3">
@@ -102,40 +89,12 @@ export default function AccountDetailsDialog({
                   <div className="min-w-0 flex-1 space-y-2">
                     <div>
                       <Modal.Heading className="break-words">{t("details.title", { name: account.title })}</Modal.Heading>
-                      <p className="text-sm break-words text-muted">{account.subtitle ?? t("noAccount")}</p>
+                      <p className="text-sm break-words text-muted">{subtitle}</p>
                     </div>
                     <div className="flex flex-wrap gap-1">
                       <PlanBadge plan={account.plan} />
-                      <Chip size="sm" variant="soft" color={ACCOUNT_STATE_COLOR[account.state]} className="whitespace-nowrap">
-                        {t("status", { status: account.state })}
-                      </Chip>
-                      {account.partial ? (
-                        <Chip size="sm" variant="soft" color="warning" className="whitespace-nowrap">
-                          {t("limits.partial", { reached: account.partial.reached, total: account.partial.total })}
-                        </Chip>
-                      ) : null}
-                      {account.sharedVia !== null ? (
-                        <Chip size="sm" variant="soft" color="accent" className="whitespace-nowrap">
-                          <Link2 size={12} aria-hidden />
-                          {t("sharedVia", { named: String(account.sharedVia !== ""), label: account.sharedVia })}
-                        </Chip>
-                      ) : null}
-                      <CeilingChip ceiling={account.ceiling} />
-                      {account.manageOff ? (
-                        <Chip size="sm" variant="soft" className="whitespace-nowrap">
-                          {t("manageOff")}
-                        </Chip>
-                      ) : null}
-                      {account.connect ? (
-                        <>
-                          <Chip size="sm" variant="soft" color="accent" className="whitespace-nowrap">
-                            <Cable size={12} aria-hidden />
-                            {t("connectVia", { label: account.connect.label })}
-                          </Chip>
-                          <ConnectLoggingChip logging={account.connect.logging} />
-                          <ConnectPiiChip pii={account.connect.pii} />
-                        </>
-                      ) : null}
+                      {status}
+                      {badges}
                     </div>
                   </div>
                 </Modal.Header>
@@ -151,16 +110,8 @@ export default function AccountDetailsDialog({
                     </p>
                   ) : null}
                   {account.needsSignIn ? <p className="text-sm text-danger">{t("expiredHint")}</p> : null}
-                  {account.connect ? (
-                    <p className={account.state === "withheld" ? "text-sm text-warning" : "text-sm text-muted"}>
-                      {account.connect.held && account.connect.status === "active"
-                        ? t("connectLoggingHint", {
-                            reason: account.connect.holdReason,
-                            logging: account.connect.logging,
-                            pii: account.connect.pii,
-                          })
-                        : t("connectHint", { status: account.connect.status })}
-                    </p>
+                  {connectHint ? (
+                    <p className={account.state === "withheld" ? "text-sm text-warning" : "text-sm text-muted"}>{connectHint}</p>
                   ) : null}
                   {account.state === "paused" ? <p className="text-sm text-muted">{t("pausedHint")}</p> : null}
                   {account.failure ? (

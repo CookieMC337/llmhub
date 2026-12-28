@@ -278,7 +278,7 @@ export default function AddProviderDialog({
             ) : null}
           </Card.Header>
           {signInKind ? (
-            <Card.Footer className="flex-wrap items-center justify-between gap-2">
+            <Card.Footer className="flex-wrap justify-between gap-2">
               <p className="min-w-0 flex-1 basis-48 text-sm text-muted">{tPicker("linkHint")}</p>
               <Button size="sm" variant="tertiary" isDisabled={pending} onPress={() => shareInstead(signInKind)}>
                 <Link2 size={14} aria-hidden />

@@ -176,11 +176,40 @@ test("a refused action reloads the console only when the access key changed sinc
   assert.equal(reloads, 2);
 });
 
-test("the live stream tells the console its access key on connect and again only when a recheck changes it", async () => {
+test("the web stream confirms the effective workspace before status and reports a change even with identical grants", async () => {
+  const { sessionAccessKey } = await import("@/lib/auth/console-scope");
+  const { liveAccess, liveStream, sseEvent } = await import("@/lib/updates/live-stream");
+  const session = principal(["tenancy:read", "spend:read"]);
+  const companyId = "orgacme0001";
+  const key = sessionAccessKey(session);
+  assert.equal(sessionAccessKey({ ...session, workspaceOrgId: companyId }), key);
+  const company = liveAccess(session.permissions, { orgId: companyId }, key);
+  const platform = liveAccess(session.permissions, {}, key);
+  const checks = [company, platform, platform];
+  const stream = liveStream({
+    sessionId: session.sessionId,
+    access: company,
+    signal: new AbortController().signal,
+    heartbeatMs: 5,
+    accessCheckMs: 0,
+    loadSnapshot: async () => SNAPSHOT,
+    checkAccess: async () => checks.shift() ?? null,
+  });
+  const text = await new Response(stream).text();
+  const first = sseEvent("access", JSON.stringify({ key, companyId }));
+  const second = sseEvent("access", JSON.stringify({ key, companyId: null }));
+  assert.ok(text.includes(first) && text.indexOf(first) < text.indexOf("event: status"), text);
+  assert.ok(text.indexOf(second) > text.indexOf("event: status"), text);
+  assert.equal(text.split("event: access").length - 1, 2);
+  assert.match(text, /event: expired/);
+});
+
+test("the app stream keeps its key-only access event after status and repeats it only when grants change", async () => {
   const { liveAccess, liveStream, sseEvent } = await import("@/lib/updates/live-stream");
   const abort = new AbortController();
   const keys = ["viewer", "viewer", "manager"];
   const reader = liveStream({
+    kind: "app",
     sessionId: "session-access",
     access: liveAccess(["users:read"], {}, "viewer"),
     signal: abort.signal,
@@ -204,6 +233,46 @@ test("the live stream tells the console its access key on connect and again only
   assert.ok(text.includes(sseEvent("access", JSON.stringify({ key: "manager" }))), text);
   assert.equal(text.split("event: access").length - 1, 2);
   assert.ok(text.indexOf("event: status") < text.indexOf("event: access"));
+});
+
+test("app streams expire when a session changes workspace or its company disappears, and keep a fixed user's company", async () => {
+  const { appLiveSessionAccess, liveStream } = await import("@/lib/updates/live-stream");
+  const companyId = "orgacme0001";
+  const row = {
+    workspaceOrgId: null as string | null,
+    lastActive: new Date(),
+    expiresAt: new Date(Date.now() + 60_000),
+    secondFactor: "TOTP",
+    user: { ...userRow("reader", ["tenancy:read", "spend:read"]), orgId: null as string | null, identities: [] },
+  };
+  let present = true;
+  recordedDb.reset({
+    Session: { first: () => row },
+    Organization: { first: () => (present ? { id: row.workspaceOrgId } : null) },
+  });
+  const platform = appLiveSessionAccess(null);
+  const company = appLiveSessionAccess(companyId);
+  const access = await platform("app", Date.now());
+  assert.ok(access);
+  const stream = liveStream({
+    kind: "app",
+    sessionId: "app",
+    access,
+    signal: AbortSignal.timeout(1_000),
+    heartbeatMs: 5,
+    accessCheckMs: 0,
+    loadSnapshot: async () => SNAPSHOT,
+  });
+  row.workspaceOrgId = companyId;
+  assert.match(await new Response(stream).text(), /event: expired/);
+  assert.equal((await company("app", Date.now()))?.viewer.scope.orgId, companyId);
+  present = false;
+  assert.equal(await company("app", Date.now()), null);
+  assert.equal(await platform("app", Date.now()), null);
+  row.workspaceOrgId = null;
+  row.user.orgId = companyId;
+  assert.equal((await company("app", Date.now()))?.viewer.scope.orgId, companyId);
+  assert.equal(await platform("app", Date.now()), null);
 });
 
 test("a read-only caller gets the console users without role, company, spend, or action data", async () => {

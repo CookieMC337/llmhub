@@ -120,7 +120,7 @@ export default function ApiProviders({
       <RowMenu
         label={t("actions", { name: row.name })}
         items={items}
-        pending={rowActions.busy === row.id}
+        pending={rowActions.isPending(row.id)}
         onAction={(action) => runMenu(row, action)}
       />
     );

@@ -212,7 +212,7 @@ export default function SubAddManagePage({ params }: { params: Promise<{ token: 
               </Alert>
             </Card.Content>
           ) : null}
-          <Card.Footer className="flex flex-wrap gap-2">
+          <Card.Footer className="flex-wrap gap-2">
             <ConfirmDialog
               title={t("renewTitle")}
               description={t("renewDescription")}

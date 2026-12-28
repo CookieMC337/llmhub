@@ -277,7 +277,7 @@ test("loadUsage filters by a label value through the label rollup and the log in
 });
 
 test("usage PDFs add the spend per label value below the model table, named No label for the rest", async () => {
-  const messages = (await loadLocaleMessages("en")) as Messages;
+  const messages = (await loadLocaleMessages("en", { Usage: true, Common: true })) as Messages;
   const now = new Date("2026-10-07T12:00:00Z");
   const t = createTranslator({ locale: "en", messages, formats, timeZone: "UTC", now, namespace: "Usage" });
   const format = createFormatter({ locale: "en", formats, timeZone: "UTC", now });

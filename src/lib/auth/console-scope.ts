@@ -3,7 +3,8 @@ import db from "@/lib/db/prisma";
 import { requireInteractiveSession } from "@/lib/auth/guards";
 import { accessKey } from "@/lib/auth/permissions";
 import { choosesWorkspace, companyOf } from "@/lib/auth/scope";
-import type { AuthenticatedSession } from "@/types/auth";
+import { digest } from "@/lib/crypto";
+import type { AuthenticatedSession, Permission, SessionKind } from "@/types/auth";
 import type { ConsoleAccess, ConsoleScopeState, ScopeCompany } from "@/types/console";
 
 export async function consoleScopeOf(session: AuthenticatedSession): Promise<ConsoleScopeState> {
@@ -29,8 +30,21 @@ export async function loadConsoleScope(): Promise<ConsoleScopeState> {
   return consoleScopeOf(await requireInteractiveSession());
 }
 
+export function viewerAccessKey(
+  user: { id: string; orgId: string | null; isOwner: boolean },
+  permissions: readonly Permission[],
+  kind: SessionKind,
+): string {
+  const grants = accessKey({ isOwner: user.isOwner, orgId: user.orgId, permissions });
+  return kind === "web" ? digest(JSON.stringify([user.id, grants])) : grants;
+}
+
 export function sessionAccessKey(session: AuthenticatedSession): string {
-  return accessKey({ isOwner: session.isOwner, orgId: session.user.orgId, permissions: session.permissions });
+  return viewerAccessKey(
+    { id: session.user.id, orgId: session.user.orgId, isOwner: session.isOwner },
+    session.permissions,
+    session.sessionKind ?? "web",
+  );
 }
 
 export async function loadConsoleAccess(): Promise<ConsoleAccess> {

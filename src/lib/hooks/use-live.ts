@@ -6,13 +6,17 @@ import { mergeLimits, newestOf, removedSince } from "@/lib/updates/live-events";
 import type { LiveLimitsView, LiveRequests, LiveTopic, LiveTopicValues, UsageToday } from "@/types/live";
 import type { LimitSnapshotList } from "@/types/providers";
 
-export function useLiveTopic<T extends LiveTopic>(topic: T): LiveTopicValues[T] | null {
-  const subscribe = useCallback((onChange: () => void) => watchLiveTopic(topic, onChange), [topic]);
+export function useLiveTopic<T extends LiveTopic>(topic: T, enabled = true): LiveTopicValues[T] | null {
+  const subscribe = useCallback((onChange: () => void) => (enabled ? watchLiveTopic(topic, onChange) : () => {}), [topic, enabled]);
   return useSyncExternalStore(
     subscribe,
-    () => liveTopicValue(topic),
+    () => (enabled ? liveTopicValue(topic) : null),
     () => null,
   );
+}
+
+export function useLiveLink() {
+  return useSyncExternalStore(watchLiveLink, liveLink, () => serverLiveDiagnostics().link);
 }
 
 export function useLiveDiagnostics() {

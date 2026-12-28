@@ -119,8 +119,8 @@ export function usageTodayOf(data: unknown): UsageToday | null {
 export function applyLiveEvent<T extends LiveTopic>(topic: T, previous: LiveTopicValues[T] | null, data: unknown): LiveTopicValues[T] | null {
   if (record(data)?.revoked === true) return null;
   if (topic === "limits") return applyLimitsEvent(previous as LiveLimits | null, data) as LiveTopicValues[T] | null;
-  if (topic === "requests") return (liveRequestsOf(data) ?? previous) as LiveTopicValues[T] | null;
-  return (usageTodayOf(data) ?? previous) as LiveTopicValues[T] | null;
+  const incoming = topic === "requests" ? liveRequestsOf(data) : usageTodayOf(data);
+  return newestOf(previous, incoming as LiveTopicValues[T] | null);
 }
 
 export function mergeLimits(seed: LimitSnapshotList | null, live: LiveLimits | null): Record<string, LimitSnapshot> {

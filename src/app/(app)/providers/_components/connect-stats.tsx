@@ -46,11 +46,13 @@ function StatsSection({
     () => fetchStats(range),
     (loaded) => onChoice((current) => ({ ...current, direction: current.direction ?? usedDirection(loaded, directions) })),
   );
-  const { data, error, pending, reloadWith } = stats;
+  const { error, pending, reloadWith } = stats;
+  const data = stats.data?.range === range ? stats.data : null;
   const connected: readonly { id: string; label: string }[] = connections[direction];
   const labels = new Map(connected.map(({ id, label }) => [id, label] as const));
 
   function selectRange(next: ConnectStatsRange) {
+    if (next === range) return;
     onChoice((current) => ({ ...current, range: next }));
     reloadWith(() => fetchStats(next));
   }

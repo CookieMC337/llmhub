@@ -391,27 +391,31 @@ export default function MarkupsTab() {
         </Card>
       </div>
 
-      <MarkupDialog
-        key={dialogKey}
-        state={formState}
-        editing={editing}
-        orgs={data.orgs}
-        teams={data.teams}
-        projects={data.projects}
-        models={data.models}
-        onSaved={saved}
-      />
-      <ConfirmDialog
-        state={deleteState}
-        title={t("deleteConfirm", { rule: removing ? describe(removing) : "" })}
-        description={t("deleteHint")}
-        confirmLabel={tCommon("delete")}
-        cancelLabel={tCommon("cancel")}
-        pending={deleting}
-        onConfirm={() => {
-          if (removing) remove(removing);
-        }}
-      />
+      {data.canManage ? (
+        <>
+          <MarkupDialog
+            key={dialogKey}
+            state={formState}
+            editing={editing}
+            orgs={data.orgs}
+            teams={data.teams}
+            projects={data.projects}
+            models={data.models}
+            onSaved={saved}
+          />
+          <ConfirmDialog
+            state={deleteState}
+            title={t("deleteConfirm", { rule: removing ? describe(removing) : "" })}
+            description={t("deleteHint")}
+            confirmLabel={tCommon("delete")}
+            cancelLabel={tCommon("cancel")}
+            pending={deleting}
+            onConfirm={() => {
+              if (removing) remove(removing);
+            }}
+          />
+        </>
+      ) : null}
     </div>
   );
 }

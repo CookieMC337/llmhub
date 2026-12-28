@@ -66,7 +66,7 @@ function UserEditor({
     }
   };
   return (
-    <Card variant="secondary" className="w-full gap-3 p-3">
+    <Card variant="secondary" className="w-full p-3">
       <TextField aria-label={t("editLabel")} value={draft} onChange={setDraft} autoFocus fullWidth>
         <TextArea rows={editorRows(draft)} fullWidth onKeyDown={onKeyDown} />
       </TextField>

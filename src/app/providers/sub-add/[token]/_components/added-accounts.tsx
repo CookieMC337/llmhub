@@ -82,7 +82,7 @@ export default function AddedAccounts({
           </Alert>
         )}
       </Card.Content>
-      <Card.Footer className="flex flex-wrap gap-2">
+      <Card.Footer className="flex-wrap gap-2">
         {manage ? (
           <Link href={subAddManagePath(manage.token)} className="inline-flex items-center gap-1.5 text-sm font-medium text-accent">
             <Settings2 size={14} aria-hidden />

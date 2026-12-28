@@ -60,7 +60,7 @@ export default function AntigravitySetup({
           </TextField>
         </Card.Content>
       ) : null}
-      <Card.Footer className="flex-wrap items-center justify-end gap-2">
+      <Card.Footer className="flex-wrap justify-end gap-2">
         {editing ? (
           <>
             {replacing ? (

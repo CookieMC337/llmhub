@@ -281,7 +281,7 @@ export default function InstanceDialog({
         />
         {auth.authType === "oauth" ? (
           <Card variant="secondary">
-            <Card.Content className="flex items-start gap-3">
+            <Card.Content className="items-start gap-3">
               <LogIn size={16} aria-hidden className="mt-0.5 shrink-0 text-accent" />
               <div className="min-w-0 space-y-1">
                 <p className="text-sm text-foreground">

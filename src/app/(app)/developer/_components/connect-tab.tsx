@@ -399,7 +399,7 @@ export default function ConnectTab({ canSeeMcp }: { canSeeMcp: boolean }) {
               <p className="text-sm text-foreground">{stepText(step)}</p>
               {step.code ? codeBlock(step.code) : null}
               {step.fields ? (
-                <Card variant="secondary" className="gap-3">
+                <Card variant="secondary">
                   {step.fields.map((field) => (
                     <ValueRow
                       key={field.id}
@@ -469,7 +469,7 @@ export default function ConnectTab({ canSeeMcp }: { canSeeMcp: boolean }) {
   );
 
   const mcpHint = canSeeMcp ? (
-    <Card variant="secondary" className="flex-row items-center gap-3">
+    <Card variant="secondary" className="flex-row items-center">
       <IconTile icon={Blocks} size="sm" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">{t("mcpHint.title")}</p>

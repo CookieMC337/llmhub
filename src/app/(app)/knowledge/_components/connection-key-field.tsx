@@ -80,7 +80,7 @@ export default function ConnectionKeyField({
     return (
       <div className="space-y-2">
         <Label>{t("form.field", { field })}</Label>
-        <Card variant="secondary" className="flex-row flex-wrap items-center gap-3">
+        <Card variant="secondary" className="flex-row flex-wrap items-center">
           <IconTile icon={FileKey} tone="success" />
           <p className="min-w-0 flex-1 text-sm break-words text-foreground">
             {t("form.keyRecognized", { kind: summary.kind, account: summary.account })}

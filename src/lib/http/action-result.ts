@@ -1,5 +1,5 @@
 import { errorFields, writeLogLine } from "@/lib/logging/format";
-import type { ActionFail, ActionLoader } from "@/types/actions";
+import type { ActionFail, ActionLoader, ActionResult } from "@/types/actions";
 
 const ACTION_CODE = /^(?:[A-Z][A-Z0-9_]{1,63}|Forbidden|Unauthorized)$/;
 
@@ -11,7 +11,7 @@ export function actionFail(error: string): ActionFail {
   return { ok: false, error, message: error };
 }
 
-export async function runAction<T>(fn: () => Promise<T>): Promise<T | ActionFail> {
+export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   try {
     return await fn();
   } catch (err) {
@@ -24,7 +24,7 @@ export async function runAction<T>(fn: () => Promise<T>): Promise<T | ActionFail
   }
 }
 
-export async function settleAction<T>(load: ActionLoader<T>): Promise<T | ActionFail> {
+export async function settleAction<T>(load: ActionLoader<T>): Promise<ActionResult<T>> {
   try {
     return await load();
   } catch {
@@ -32,12 +32,15 @@ export async function settleAction<T>(load: ActionLoader<T>): Promise<T | Action
   }
 }
 
-export async function fetchAction<T>(url: string): Promise<T | ActionFail> {
+export async function fetchAction<T>(url: string): Promise<ActionResult<T>> {
   const res = await fetch(url, { cache: "no-store" });
   const body: unknown = await res.json().catch(() => null);
   if (res.ok && body) return body as T;
+  if (res.status === 401) return actionFail("UNAUTHORIZED");
+  if (res.status === 403) return actionFail("FORBIDDEN");
   const code = body && typeof body === "object" ? (body as { code?: unknown }).code : undefined;
-  return actionFail(typeof code === "string" && isActionCode(code) ? code : "REQUEST_FAILED");
+  if (typeof code === "string" && isActionCode(code)) return actionFail(code);
+  return actionFail("REQUEST_FAILED");
 }
 
 type FailListener = (error: string) => void;
@@ -51,8 +54,8 @@ export function onActionFail(listener: FailListener): () => void {
   };
 }
 
-export function isActionFail(value: unknown): value is ActionFail {
+export function isActionFail(value: unknown, { notify = true }: { notify?: boolean } = {}): value is ActionFail {
   const failed = Boolean(value && typeof value === "object" && "ok" in value && (value as { ok: unknown }).ok === false);
-  if (failed) failListener?.(String((value as ActionFail).error));
+  if (failed && notify) failListener?.(String((value as ActionFail).error));
   return failed;
 }

@@ -75,7 +75,7 @@ export function reportView(row: UsageReportRow, now = new Date()): UsageReportVi
 
 export async function buildReportMail(report: UsageReportTarget, period: ReportPeriod, now = new Date()): Promise<MailInput> {
   const locale = routing.locales.find((value) => value === report.locale) ?? routing.defaultLocale;
-  const messages = (await loadLocaleMessages(locale)) as Messages;
+  const messages = (await loadLocaleMessages(locale, { Usage: true, Common: ["appName"] })) as Messages;
   const intl = { locale, messages, formats, timeZone: "UTC", now };
   const t = createTranslator({ ...intl, namespace: "Usage" });
   const tCommon = createTranslator({ ...intl, namespace: "Common" });

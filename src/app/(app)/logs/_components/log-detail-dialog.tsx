@@ -1,28 +1,23 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { Alert, Button, Card, Chip, Drawer, Dropdown, Label, Separator, Switch, Tabs, type useOverlayState } from "@heroui/react";
-import { Braces, ChevronDown, Download, FileCode, FileText, Play, Route, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { Alert, Button, Card, Chip, Drawer, Dropdown, Label, Separator, type useOverlayState } from "@heroui/react";
+import { Braces, ChevronDown, Download, FileCode, FileText, Route, type LucideIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { loadAliasesAction } from "../_action";
-import AttachmentTile from "./attachment-tile";
-import Markdown from "../../_components/markdown";
 import CopyButton from "@/components/console/copy-button";
-import SearchSelect from "@/components/console/search-select";
 import { SectionLoading } from "@/components/console/page-status";
 import { useGuardrailHitLabel } from "@/components/guardrails/guardrail-hit";
-import { Link, useRouter } from "@/i18n/routing";
-import { splitPiiPlaceholders } from "@/lib/gateway/safety/pii";
-import { isActionFail } from "@/lib/http/action-result";
-import type { RequestLogDetail, RequestLogExportFormat, TranscriptEntry } from "@/types/logs";
+import { Link } from "@/i18n/routing";
+import type { RequestLogDetail, RequestLogExportFormat } from "@/types/logs";
 import GuardrailChip from "./guardrail-chip";
 import LabelChips from "./label-chips";
+import LogContent from "./log-content";
+import LogReplay from "./log-replay";
 import PiiChip from "./pii-chip";
-import { PiiCode, PiiPlaceholder } from "../../_components/pii-placeholder";
 import PiiRestore from "./pii-restore";
 import { shortId } from "./session-cells";
 import StatusChip from "./status-chip";
-import { WindowedList } from "./windowed-list";
+import { PiiText } from "./transcript-content";
 
 const EXPORT_FORMATS: { id: RequestLogExportFormat; icon: LucideIcon }[] = [
   { id: "pdf", icon: FileText },
@@ -30,198 +25,12 @@ const EXPORT_FORMATS: { id: RequestLogExportFormat; icon: LucideIcon }[] = [
   { id: "json", icon: Braces },
 ];
 
-function PiiText({ text }: { text: string }) {
-  return (
-    <p className="text-sm break-words whitespace-pre-wrap">
-      {splitPiiPlaceholders(text).map((part, index) =>
-        part.entity ? (
-          <PiiPlaceholder key={index} token={part.text} entity={part.entity} number={part.number} />
-        ) : (
-          <span key={index}>{part.text}</span>
-        ),
-      )}
-    </p>
-  );
-}
-
-function Entry({ entry, markdown }: { entry: TranscriptEntry; markdown: boolean }) {
-  const t = useTranslations("Logs.detail");
-  const heading =
-    entry.kind === "tool_call"
-      ? t("toolCall", { name: entry.name || "" })
-      : entry.kind === "tool_result"
-        ? t("toolResult")
-        : entry.kind === "reasoning"
-          ? t("reasoning")
-          : null;
-  return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <Chip size="sm" variant="soft" color={entry.role === "assistant" ? "accent" : "default"}>
-          {t("role", { role: entry.role })}
-        </Chip>
-        {heading ? <span className="text-xs text-muted">{heading}</span> : null}
-      </div>
-      {entry.kind === "media" ? (
-        <AttachmentTile entry={entry} />
-      ) : entry.kind === "tool_call" || entry.kind === "tool_result" ? (
-        <PiiCode text={entry.text} />
-      ) : entry.kind === "reasoning" ? (
-        markdown ? (
-          <Markdown text={entry.text} pii muted />
-        ) : (
-          <div className="text-muted">
-            <PiiText text={entry.text} />
-          </div>
-        )
-      ) : markdown ? (
-        <Markdown text={entry.text} pii />
-      ) : (
-        <PiiText text={entry.text} />
-      )}
-    </div>
-  );
-}
-
-function Json({ value }: { value: unknown }) {
-  const t = useTranslations("Logs.detail");
-  if (value === null || value === undefined) return <p className="text-sm text-muted">{t("noJson")}</p>;
-  return (
-    <Card variant="secondary">
-      <Card.Content>
-        <PiiCode text={JSON.stringify(value, null, 2)} />
-      </Card.Content>
-    </Card>
-  );
-}
-
 function Field({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
     <div className={wide ? "min-w-0 sm:col-span-2" : "min-w-0"}>
       <dt className="text-xs text-muted">{label}</dt>
       <dd className="text-sm break-words">{children}</dd>
     </div>
-  );
-}
-
-function Content({ detail }: { detail: RequestLogDetail }) {
-  const t = useTranslations("Logs.detail");
-  const [markdown, setMarkdown] = useState(true);
-  if (!detail.content) {
-    const message =
-      !detail.canViewContent && detail.hasContent ? t("noPermission") : t("contentMissing", { reason: detail.contentSkip || "none" });
-    return (
-      <Alert status="default">
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Description>{message}</Alert.Description>
-        </Alert.Content>
-      </Alert>
-    );
-  }
-  const { input, output, request, response, truncated } = detail.content;
-  return (
-    <div className="space-y-3">
-      {truncated ? (
-        <Alert status="warning">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Description>{t("truncated")}</Alert.Description>
-          </Alert.Content>
-        </Alert>
-      ) : null}
-      <Tabs aria-label={t("content")}>
-        <Tabs.List aria-label={t("content")} className="w-fit">
-          <Tabs.Tab id="conversation" className="w-auto">
-            {t("conversation")}
-          </Tabs.Tab>
-          <Tabs.Tab id="request" className="w-auto">
-            {t("requestJson")}
-          </Tabs.Tab>
-          <Tabs.Tab id="response" className="w-auto">
-            {t("responseJson")}
-          </Tabs.Tab>
-        </Tabs.List>
-        <Tabs.Panel id="conversation" className="space-y-4 pt-4">
-          {input.length || output.length ? (
-            <>
-              <Switch size="sm" isSelected={markdown} onChange={setMarkdown}>
-                <Switch.Content>
-                  <Switch.Control>
-                    <Switch.Thumb />
-                  </Switch.Control>
-                  <Label>{t("markdown")}</Label>
-                </Switch.Content>
-              </Switch>
-              <WindowedList
-                className="space-y-4"
-                items={input}
-                itemKey={(_, index) => `in-${index}`}
-                estimatePx={96}
-                render={(entry) => <Entry entry={entry} markdown={markdown} />}
-              />
-              {input.length && output.length ? <Separator /> : null}
-              <WindowedList
-                className="space-y-4"
-                items={output}
-                itemKey={(_, index) => `out-${index}`}
-                estimatePx={96}
-                render={(entry) => <Entry entry={entry} markdown={markdown} />}
-              />
-            </>
-          ) : (
-            <p className="text-sm text-muted">{t("noText")}</p>
-          )}
-        </Tabs.Panel>
-        <Tabs.Panel id="request" className="pt-4">
-          <Json value={request} />
-        </Tabs.Panel>
-        <Tabs.Panel id="response" className="pt-4">
-          <Json value={response} />
-        </Tabs.Panel>
-      </Tabs>
-    </div>
-  );
-}
-
-function Replay({ detail }: { detail: RequestLogDetail }) {
-  const t = useTranslations("Logs.detail");
-  const tCommon = useTranslations("Common");
-  const router = useRouter();
-  const [models, setModels] = useState<string[] | null>(null);
-  const [model, setModel] = useState("");
-
-  useEffect(() => {
-    loadAliasesAction().then((res) => {
-      const aliases = isActionFail(res) ? [] : res.models;
-      setModels(aliases);
-      setModel(aliases.includes(detail.model) ? detail.model : "");
-    });
-  }, [detail.model]);
-
-  return (
-    <section className="space-y-3" aria-label={t("replayTitle")}>
-      <h3 className="text-sm font-semibold">{t("replayTitle")}</h3>
-      <p className="text-xs text-muted">{t("replayHint")}</p>
-      <div className="flex flex-wrap items-end gap-3">
-        <SearchSelect
-          label={t("replayModel")}
-          placeholder={models === null ? tCommon("loading") : models.length === 0 ? t("replayNoModels") : t("replayPick")}
-          items={(models ?? []).map((alias) => ({ id: alias, label: alias }))}
-          value={model}
-          onChange={setModel}
-          isDisabled={!models?.length}
-          className="min-w-44 flex-1"
-        />
-        <Button
-          isDisabled={!model}
-          onPress={() => router.push(`/developer?${new URLSearchParams({ tab: "playground", replay: detail.id, model })}`)}
-        >
-          <Play size={14} aria-hidden />
-          {t("replay")}
-        </Button>
-      </div>
-    </section>
   );
 }
 
@@ -465,12 +274,12 @@ export default function LogDetailDialog({
                 <Separator />
                 <section className="space-y-3" aria-label={tDetail("content")}>
                   <h3 className="text-sm font-semibold">{tDetail("content")}</h3>
-                  <Content detail={detail} />
+                  <LogContent detail={detail} />
                 </section>
-                {detail.replayable ? (
+                {detail.canViewContent && detail.replayable ? (
                   <>
                     <Separator />
-                    <Replay detail={detail} />
+                    <LogReplay key={detail.id} requestId={detail.id} initialModel={detail.model} />
                   </>
                 ) : null}
               </>

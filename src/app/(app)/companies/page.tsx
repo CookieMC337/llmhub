@@ -249,14 +249,16 @@ export default function CompaniesPage() {
         </div>
       )}
 
-      <AddCompanyDialog
-        key={addKey}
-        state={addState}
-        onCreated={(company) => {
-          consoleScope.refresh();
-          router.push(companyHref({ orgId: company.id, tab: null, node: null }, true));
-        }}
-      />
+      {data.canManage ? (
+        <AddCompanyDialog
+          key={addKey}
+          state={addState}
+          onCreated={(company) => {
+            consoleScope.refresh();
+            router.push(companyHref({ orgId: company.id, tab: null, node: null }, true));
+          }}
+        />
+      ) : null}
     </div>
   );
 }

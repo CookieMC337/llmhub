@@ -147,7 +147,7 @@ The console must be understandable without documentation.
 
 Must not clip with `overflow-hidden`. Chat transcripts and nav lists scroll with `overflow-y-auto` on the pane.
 
-Motion comes from HeroUI components (overlays, skeleton shimmer, spinners) and respects `prefers-reduced-motion`. `FormDialog` and `ConfirmDialog` use the `blur` backdrop; `Skeleton` reads the `--skeleton-animation` token, so the shimmer stops for reduced motion without per-call props. Must not add page-level animations, custom keyframes, or an animation library. The chat artwork under Chat workspace is the one exception, and it adds no CSS.
+Motion comes from HeroUI components (overlays, skeleton shimmer, spinners) and respects `prefers-reduced-motion`. Keep both `--skeleton-animation` and `--animate-skeleton` disabled for reduced motion in `globals.css` so the server-rendered placeholder is still before hydration. Use the same card grid for loading and populated statistics. Keep the chart mounted during a same-query refresh and put the spinner in its button. `FormDialog` and `ConfirmDialog` use the `blur` backdrop. Must not add page-level animations, custom keyframes, or an animation library. The chat artwork under Chat workspace is the one exception, and it adds no CSS.
 
 ## Chat workspace
 

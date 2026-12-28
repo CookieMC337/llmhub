@@ -30,3 +30,12 @@ test("a sign-in page, a broken body, and a lost connection read as a failed requ
   }) as unknown as typeof fetch);
   assert.deepEqual(await settleAction(() => fetchAction("/internal-api/x")), failed);
 });
+
+test("access status survives a missing or malformed problem body", async () => {
+  reply(new Response(null, { status: 401 }));
+  assert.deepEqual(await fetchAction("/internal-api/x"), { ok: false, error: "UNAUTHORIZED", message: "UNAUTHORIZED" });
+  reply(new Response("Denied", { status: 403 }));
+  assert.deepEqual(await fetchAction("/internal-api/x"), { ok: false, error: "FORBIDDEN", message: "FORBIDDEN" });
+  reply(Response.json({ code: "REQUEST_FAILED" }, { status: 403 }));
+  assert.deepEqual(await fetchAction("/internal-api/x"), { ok: false, error: "FORBIDDEN", message: "FORBIDDEN" });
+});

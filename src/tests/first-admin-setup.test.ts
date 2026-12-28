@@ -26,7 +26,9 @@ test("the setup page redirects home once any user exists", async () => {
     return true;
   });
   recordedDb.reset(emptyUserTable);
-  assert.equal(await SetupLayout({ children: "form" }), "form");
+  const form = await SetupLayout({ children: "form" });
+  assert.equal(form.props.children, "form");
+  assert.deepEqual(form.props.selection, { Setup: true });
 });
 
 test("the setup page is never indexed", async () => {

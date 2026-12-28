@@ -285,7 +285,7 @@ export default function SubscriptionAccounts({
           autoReset={isResetKind(group.kind) ? (autoReset[group.kind] ?? autoResetPolicy({})) : null}
           kickoff={startsWindows(group.kind) ? (kickoff[group.kind] ?? "") : null}
           canManage={canManage}
-          isBusy={(id) => rowActions.busy === id || limits.refreshing.includes(id)}
+          isBusy={(id) => rowActions.isPending(id) || limits.refreshing.includes(id)}
           onAdd={() => onAdd(group.kind)}
           onSettings={() => openSettings(group.kind)}
           onCreateLink={() => onCreateLink(group.kind)}

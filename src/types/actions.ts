@@ -4,7 +4,13 @@ export type ActionFail = {
   message: string;
 };
 
-export type ActionLoader<T> = () => Promise<T | ActionFail>;
+export type ActionResult<T> = T | ActionFail;
+
+export type ActionLoader<T> = () => Promise<ActionResult<T>>;
+
+export type ActionDataOptions<T> = {
+  initialResult?: ActionResult<T>;
+};
 
 export type ActionSnapshot<T> = {
   data: T | null;

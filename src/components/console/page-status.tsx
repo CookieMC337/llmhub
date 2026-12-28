@@ -6,86 +6,73 @@ import { RotateCcw, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { LoadStatus } from "@/types/actions";
 import PageHeader, { type PageBackLink } from "./page-header";
-import {
-  ChartsSkeleton,
-  DetailsSkeleton,
-  FiltersSkeleton,
-  HeaderSkeleton,
-  LayoutSkeleton,
-  ListSkeleton,
-  StatsSkeleton,
-  TableSkeleton,
-  TabsSkeleton,
-  type LoadingLayout,
-  type StatCount,
-} from "./skeletons";
+import { PAGE_SKELETONS } from "./page-skeletons";
+import { SECTION_SKELETONS } from "./section-skeletons";
+import { FiltersSkeleton, HeaderSkeleton, StatsSkeleton, TabsSkeleton, type StatCount } from "./skeletons";
 
-export type LoadingShape = {
-  layout?: LoadingLayout;
+type PageShape = {
+  layout?: keyof typeof PAGE_SKELETONS;
   stats?: StatCount;
   tabs?: boolean;
   filters?: number;
-};
-
-type SectionShape = "list" | "details" | "table" | "charts";
-
-type HeaderProps = {
   title?: ReactNode;
   subtitle?: ReactNode;
   icon?: LucideIcon;
   back?: PageBackLink;
 };
 
-export function PageLoading({
-  title,
-  subtitle,
-  icon,
-  back,
-  header = false,
-  layout = "table",
-  stats = 0,
-  tabs = false,
-  filters = 0,
-}: HeaderProps & LoadingShape & { header?: boolean }) {
+function LoadingRegion({ heading, className, children }: { heading?: ReactNode; className?: string; children: ReactNode }) {
   const t = useTranslations("Common");
   return (
     <div>
-      {title ? (
-        <PageHeader icon={icon} back={back} title={title} subtitle={subtitle} subtitlePending={!subtitle} />
-      ) : header ? (
-        <HeaderSkeleton />
-      ) : null}
+      {heading}
       <output aria-live="polite" className="sr-only">
         {t("loading")}
       </output>
-      <div aria-busy="true" className="space-y-5">
-        {filters ? <FiltersSkeleton fields={filters} /> : null}
-        {tabs ? <TabsSkeleton /> : null}
-        {stats ? <StatsSkeleton count={stats} /> : null}
-        <LayoutSkeleton layout={layout} />
+      <div aria-busy="true" className={className}>
+        {children}
       </div>
     </div>
   );
 }
 
-function SectionSkeleton({ shape, rows }: { shape: SectionShape; rows: number }) {
-  if (shape === "details") return <DetailsSkeleton />;
-  if (shape === "table") return <TableSkeleton rows={rows} />;
-  if (shape === "charts") return <ChartsSkeleton />;
-  return <ListSkeleton rows={rows} />;
+export function PageLoading({
+  title,
+  subtitle,
+  icon,
+  back,
+  actions,
+  children,
+  header = false,
+  layout = "table",
+  stats,
+  tabs,
+  filters,
+}: PageShape & { header?: boolean; actions?: ReactNode; children?: ReactNode }) {
+  const Layout = PAGE_SKELETONS[layout];
+  let heading: ReactNode;
+  if (title) {
+    heading = <PageHeader icon={icon} back={back} title={title} subtitle={subtitle} subtitlePending={!subtitle} actions={actions} />;
+  } else if (header) {
+    heading = <HeaderSkeleton />;
+  }
+
+  return (
+    <LoadingRegion heading={heading} className="space-y-5">
+      {filters ? <FiltersSkeleton fields={filters} /> : null}
+      {tabs ? <TabsSkeleton /> : null}
+      {stats ? <StatsSkeleton count={stats} /> : null}
+      {children ?? <Layout />}
+    </LoadingRegion>
+  );
 }
 
-export function SectionLoading({ shape = "list", rows = 3 }: { shape?: SectionShape; rows?: number }) {
-  const t = useTranslations("Common");
+export function SectionLoading({ shape = "list", rows = 3 }: { shape?: keyof typeof SECTION_SKELETONS; rows?: number }) {
+  const Section = SECTION_SKELETONS[shape];
   return (
-    <div>
-      <output aria-live="polite" className="sr-only">
-        {t("loading")}
-      </output>
-      <div aria-busy="true">
-        <SectionSkeleton shape={shape} rows={rows} />
-      </div>
-    </div>
+    <LoadingRegion>
+      <Section rows={rows} />
+    </LoadingRegion>
   );
 }
 
@@ -112,8 +99,9 @@ export function LoadError({ state, title, className }: { state: LoadStatus; titl
   );
 }
 
-export default function PageStatus({ title, subtitle, icon, back, state, ...shape }: HeaderProps & LoadingShape & { state: LoadStatus }) {
-  if (state.error === null) return <PageLoading title={title} subtitle={subtitle} icon={icon} back={back} {...shape} />;
+export default function PageStatus({ state, ...shape }: PageShape & { state: LoadStatus }) {
+  if (state.error === null) return <PageLoading {...shape} />;
+  const { title, subtitle, icon, back } = shape;
   if (!title) return <LoadError state={state} />;
   return (
     <div>

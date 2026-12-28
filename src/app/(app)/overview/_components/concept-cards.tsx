@@ -15,20 +15,23 @@ const ICONS: Record<OverviewConcept, LucideIcon> = {
   guardrail: Shield,
 };
 
+function conceptColumns(count: number) {
+  if (count === 4) return "sm:grid-cols-2 xl:grid-cols-4";
+  if (count === 3) return "lg:grid-cols-3";
+  return "sm:grid-flow-col sm:auto-cols-fr";
+}
+
 export default function ConceptCards({ concepts }: { concepts: readonly { id: OverviewConcept; href: string | null }[] }) {
   const t = useTranslations("Overview.concepts");
   const headingId = useId();
   const links = concepts.flatMap(({ id, href }) => (href ? [{ id, href }] : []));
   if (!links.length) return null;
-  const columns =
-    links.length === 4 ? "sm:grid-cols-2 xl:grid-cols-4" : links.length === 3 ? "lg:grid-cols-3" : "sm:grid-flow-col sm:auto-cols-fr";
-
   return (
     <section aria-labelledby={headingId} className="space-y-3">
       <h2 id={headingId} className="text-base font-semibold tracking-tight text-foreground">
         {t("title")}
       </h2>
-      <ul className={`grid gap-3 ${columns}`}>
+      <ul className={`grid gap-3 ${conceptColumns(links.length)}`}>
         {links.map(({ id, href }) => (
           <li key={id} className="flex min-w-0">
             <Card<"a"> render={(props) => <Link {...props} href={href} />} className="group w-full gap-2">

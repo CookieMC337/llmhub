@@ -205,7 +205,7 @@ Missing or invalid messages should stay visible via `onError` / `getMessageFallb
 ## Sources of truth
 
 - `src/i18n/routing.ts` — locales, default locale, prefix
-- `src/i18n/request.ts` — messages, formats, `now`, `timeZone`
+- `src/i18n/request.ts` — public root messages, formats, `now`, `timeZone`
 - `src/i18n/formats.ts` — named number/date/list formats
-- `src/i18n/messages.ts` — namespace loading
+- `src/i18n/messages.ts` — selected namespaces, dotted paths and per-audience ICU error selectors (see [content-localization.md](../instructions/content-localization.md) for provider scopes)
 - `lang/<locale>/` — message catalogs

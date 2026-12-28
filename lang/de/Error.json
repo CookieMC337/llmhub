@@ -1,5 +1,295 @@
 {
-  "code": "{code, select, VALIDATION {Bitte Eingaben prüfen und erneut versuchen.} NOT_FOUND {Dieser Eintrag existiert nicht mehr. Bitte Seite neu laden.} MISSING_ID {Bitte zuerst einen Eintrag wählen.} ALIAS_REQUIRED {Bitte einen Alias eingeben.} ALIAS_RESERVED {Dieser Name ist im Gateway reserviert. Wähle einen anderen Alias.} ALIAS_EXISTS {Dieser Alias ist bereits vergeben.} VARIANT_TAKEN {Ein Modell nutzt diesen Variantennamen schon. Benenne es zuerst um oder entferne es.} EXTRA_NAME_TAKEN {Ein anderes Modell nutzt einen dieser Namen schon als Alias, weiteren Namen oder Variante. Wähle einen anderen Namen.} EXTRA_NAME_INVALID {Erlaubt sind bis zu 20 weitere Namen mit je höchstens 120 Zeichen. Namen dürfen nicht auto lauten oder mit api/ oder anthropic/ beginnen.} PRICE_WINDOWS_OVERLAP {Zwei Preisfenster decken dieselbe Zeit ab. Passe Beginn oder Ende an.} ORG_NOT_FOUND {Unternehmen nicht gefunden.} TEAM_NOT_FOUND {Abteilung nicht gefunden.} PROJECT_NOT_FOUND {Projekt nicht gefunden.} USER_NOT_FOUND {Benutzer nicht gefunden.} ORG_REQUIRED {Wähle zuerst ein Unternehmen.} MEMBER_NOT_FOUND {Person nicht gefunden.} MEMBER_EXISTS {Im Unternehmen gibt es schon eine Person mit dieser E-Mail.} TEAM_NOT_IN_ORG {Die Abteilung gehört zu einem anderen Unternehmen.} ORG_LOCKED {Das Unternehmen lässt sich nachträglich nicht ändern.} KEY_BINDING_CONFLICT {Ein Key gehört entweder zu einem Projekt oder zu einer Person.} PLATFORM_ONLY {Das können nur Plattform-Benutzer ändern.} HAS_CHILDREN {Entferne zuerst, was darin liegt.} BUDGET_EXCEEDS_PARENT {Dieses Budget ist höher als ein Budget darüber. Senke es oder erhöhe zuerst das übergeordnete Budget.} BUDGET_NOT_CAPPED {Lege zuerst ein Budget fest. Eine Erhöhung ergänzt nur ein bestehendes Limit.} ENTITY_REQUIRED {Bitte wählen, wofür dieses Budget gilt.} UNKNOWN_ENTITY_TYPE {Dieser Budgettyp wird nicht unterstützt.} UNKNOWN_PROVIDER_KIND {Bitte einen unterstützten Anbietertyp wählen.} BASE_URL_REQUIRED {Bitte eine Basis-URL eingeben.} INVALID_URL {Bitte eine http- oder https-URL eingeben.} UPSTREAM_AUTH {Der Anbieter hat den API-Key abgelehnt.} UPSTREAM_FAILED {Der Anbieter hat nicht wie erwartet geantwortet. Bitte erneut versuchen.} UPSTREAM_RATE_LIMITED {Der Anbieter begrenzt gerade die Nutzungsabfragen für dieses Konto. LLM Hub fragt automatisch wieder ab, sobald der Anbieter es zulässt.} UPSTREAM_EMPTY {Der Anbieter hat keine Modelle geliefert. Die bisherige Liste bleibt erhalten.} TEMPLATE_IN_USE {API-Keys verwenden diese Vorlage noch. Bitte zuerst aus diesen Keys entfernen.} TEMPLATE_NOT_FOUND {Eine gewählte Modellvorlage existiert nicht mehr. Bitte Seite neu laden.} ACCOUNT_NOT_FOUND {Ein gewähltes Abo-Konto existiert nicht mehr. Lade die Seite neu.} TEMPLATE_EMPTY {Bitte der Vorlage mindestens eine Regel oder ein Modell hinzufügen.} NAME_EXISTS {Dieser Name ist bereits vergeben.} MARKUP_EXISTS {Für diesen Bereich und dieses Modell gibt es schon einen Aufschlag. Bearbeite stattdessen diesen.} MARKUP_TARGET_NOT_FOUND {Das Unternehmen, die Abteilung oder das Projekt gibt es nicht mehr. Lade die Seite neu.} JEV_KEY_REQUIRED {Trage den API-Key für System One ein oder wähle eine andere Jev-Quelle.} JEV_KEY_REENTER {Der Jev-Endpunkt oder die Quelle hat sich geändert. Trage den API-Key für den neuen Endpunkt ein oder entferne den gespeicherten Key, wenn der Endpunkt keinen braucht.} CATALOG_BUSY {Der Modellkatalog wird gerade aktualisiert. Versuche es gleich noch einmal.} CATALOG_TARGET_REQUIRED {Dieser Eintrag hat noch kein Ziel-Alias. Lege zuerst einen Alias fest.} CATALOG_NOTHING_TO_ACTIVATE {Für dieses Modell lässt sich kein Anbieter automatisch einschalten. Schalte einen Anbieter in der Liste ein.} NOT_REPLAYABLE {Diese Anfrage kann nicht in der Spielwiese geöffnet werden.} SIGN_IN_REQUIRED {Melde dich zuerst beim Konto des Anbieters an.} SIGN_IN_EXPIRED {Die Anmeldung beim Anbieter ist abgelaufen. Melde dich erneut an.} SIGN_IN_DENIED {Die Anmeldung wurde abgelehnt.} SIGN_IN_FAILED {Die Anmeldung beim Anbieter hat nicht funktioniert. Versuche es erneut.} SIGN_IN_OTHER_ACCOUNT {Du hast dich mit einem anderen Konto angemeldet. Neu verknüpfen behält ein Konto samt Statistiken, melde dich deshalb mit demselben Konto an oder füge das andere als neues Konto hinzu.} INTERNAL_SIGN_IN {Abos bleiben immer im Abo-Pool und können nicht nur intern genutzt werden.} INVALID_PATTERN {Eine Regel enthält ein ungültiges oder unsicheres Muster. Korrigiere die markierte Zeile.} FORBIDDEN {Dafür fehlt die Berechtigung.} Forbidden {Dafür fehlt die Berechtigung.} Unauthorized {Die Sitzung ist abgelaufen. Bitte erneut anmelden.} RECIPIENTS_REQUIRED {Füge mindestens einen Empfänger hinzu.} RECIPIENTS_INVALID {Gib bis zu 20 gültige E-Mail-Adressen ein.} ALERT_RECIPIENTS_INVALID {Gib bis zu 10 gültige E-Mail-Adressen für Alarm-E-Mails ein.} MAIL_DISABLED {Auf diesem Server ist kein E-Mail-Versand eingerichtet.} RATE_LIMITED {Zu viele Versuche. Versuche es später erneut.} EMBEDDING_MODEL_REQUIRED {Wähle ein Embedding-Modell aus oder lege unter Einstellungen einen Standard fest.} UNKNOWN_MODEL {Diesen Modell-Alias gibt es nicht.} MODEL_ROLE {Dieses Modell passt nicht zum Typ, den dieses Feld braucht.} MODEL_NOT_ROUTABLE {Dieses Modell hat keine aktive Route, die Konsolenfunktionen nutzen können. Gib ihm zuerst eine API- oder interne Route.} MODEL_REQUIRED {Wähle zuerst ein Modell.} ANTIGRAVITY_NOT_CONFIGURED {Hinterlege zuerst auf der Abos-Seite das Google-OAuth-Client-Secret, bevor du dich mit Antigravity anmeldest.} ANTIGRAVITY_NO_PROJECT {Google hat diesem Konto kein Cloud-Code-Projekt zugewiesen. Prüfe, ob das Konto in einer unterstützten Region Antigravity-Zugang hat.} MCP_URL_INVALID {Gib eine gültige http- oder https-URL ohne Zugangsdaten ein.} MCP_URL_INSECURE {Nutze https oder markiere den Server als intern, um http zu erlauben.} MCP_URL_BLOCKED {Diese Adresse ist nicht erlaubt. Private Adressen brauchen den Schalter „Intern“, Cloud-Metadaten-Adressen sind immer gesperrt.} MCP_SECRET_REQUIRED {Gib das Token oder den Header-Wert für diesen Server ein.} MCP_UNREACHABLE {Der MCP-Server oder sein Autorisierungsserver war nicht erreichbar.} MCP_TIMEOUT {Der MCP-Server oder sein Autorisierungsserver hat nicht rechtzeitig geantwortet.} MCP_OAUTH_DISCOVERY {Der Autorisierungsserver wurde nicht gefunden. Läuft er im privaten Netz, markiere den Server als intern.} MCP_OAUTH_UNSUPPORTED {Der Autorisierungsserver unterstützt die sichere Anmeldung nicht, die das Gateway braucht (Authorization Code mit PKCE).} MCP_OAUTH_CLIENT_REQUIRED {Der Autorisierungsserver registriert Clients nicht automatisch. Gib beim Server eine Client-ID ein.} MCP_OAUTH_REGISTRATION {Der Autorisierungsserver hat die Client-Registrierung abgelehnt.} MCP_OAUTH_TOKEN {Der Autorisierungsserver hat kein Token ausgestellt.} MCP_OAUTH_STATE {Die Anmeldung ist abgelaufen oder wurde woanders gestartet. Starte sie erneut.} MCP_OAUTH_DENIED {Die Anmeldung wurde abgelehnt.} MCP_OAUTH_APP_URL {Die Anmeldung braucht die Konsole unter https oder localhost. Prüfe NEXT_PUBLIC_APP_URL.} ROLE_NOT_FOUND {Eine ausgewählte Rolle gibt es nicht mehr. Lade die Seite neu.} INVALID_SCOPE {Du kannst keine Berechtigungen vergeben, die du selbst nicht hast.} INTEGRATION_NOT_FOUND {Integration nicht gefunden.} TOOL_NOT_PUBLISHED {Dieses Werkzeug ist für den Agenten nicht veröffentlicht.} APPROVAL_REQUIRED {Diese Aktion braucht eine Freigabe, die noch fehlt.} LIFECYCLE_BLOCKED {Diese Änderung ist im aktuellen Status nicht erlaubt.} SPEC_INVALID {Die API-Spezifikation konnte nicht importiert werden.} CREDENTIAL_REQUIRED {Für diesen Schritt fehlen Zugangsdaten.} AGENT_REQUIRED {Wähle zuerst einen Agenten.} POLICY_DENIED {Die Berechtigungsrichtlinie hat die Aktion verweigert.} DESTINATION_BLOCKED {Diese Adresse ist nicht erlaubt.} MCP_BUILDER_MODEL {Für den Assistenten ist kein nutzbares Modell hinterlegt. Wähle ein aktives Modell.} MCP_BUILDER_EMPTY {Der Assistent hat keine brauchbaren Tools geliefert.} MCP_BUILDER_DRAFT {Der Assistent hat keinen brauchbaren Server-Entwurf geliefert.} MCP_BUILDER_DOCS_LONG {Die Dokumentation ist zu lang für das Assistenzmodell. Wähle ein Modell mit größerem Kontextfenster oder füge ein OpenAPI-Dokument ein.} MCP_BUILDER_FETCH {Die Dokumentation ließ sich über einen Link nicht laden. Prüfe Adresse und Authentifizierung, oder füge das Dokument ein bzw. lade es hoch.} MCP_BUILDER_FETCH_SIZE {Das verlinkte Dokument ist größer als 8 MB.} AUTH_FILE_INVALID {Diese Datei ist keine gültige JSON-Auth-Datei.} AUTH_FILE_UNSUPPORTED {Diesen Kontotyp kann LLM Hub nicht importieren. Unterstützt werden Auth-Dateien von Codex, Claude, Antigravity und xAI.} AUTH_FILE_INCOMPLETE {In der Auth-Datei fehlt das Access-Token, das Refresh-Token oder die Konto-ID.} AUTH_FILE_EXPIRED {Das Refresh-Token in dieser Datei ist abgelaufen oder wurde abgelehnt. Melde dich erneut in CLIProxyAPI an und importiere eine frisch exportierte Datei, oder verbinde das Abo hier neu.} AUTH_FILE_REVOKED {Der Anbieter akzeptiert diese Zugangsdaten nicht mehr, und ihr Refresh-Token wurde schon verbraucht. Die Quelle (zum Beispiel CLIProxyAPI) hat sie seit dem Export erneuert. Exportiere die aktuelle Datei erneut oder verbinde das Abo hier neu.} AUTH_FILE_KIND_MISMATCH {Diese Auth-Datei gehört zu einem anderen Abo-Typ.} AUTH_FILE_TOO_LARGE {Diese Datei ist zu groß für eine Auth-Datei.} AUTH_FILE_TOO_MANY {Dieser Import enthält zu viele Konten. Importiere weniger Dateien auf einmal.} CLIPROXY_URL_INVALID {Gib die CLIProxyAPI-Adresse als http- oder https-URL ein, zum Beispiel http://127.0.0.1:8317.} CLIPROXY_UNREACHABLE {CLIProxyAPI hat unter dieser Adresse nicht geantwortet. Prüfe Host, Port und ob dieser Hub sie erreicht.} CLIPROXY_KEY_REJECTED {CLIProxyAPI hat den Management-Schlüssel abgelehnt.} CLIPROXY_REMOTE_DISABLED {CLIProxyAPI nimmt Management-Anfragen nur vom eigenen Rechner an. Setze in seiner Konfiguration unter management (in älteren Versionen remote-management) allow-remote auf true.} CLIPROXY_MANAGEMENT_OFF {Die Management-API dieser CLIProxyAPI ist aus. Setze in ihrer Konfiguration unter management (in älteren Versionen remote-management) einen secret-key und starte sie neu.} CLIPROXY_LOCKED {CLIProxyAPI hat diesen Hub nach zu vielen falschen Schlüsseln gesperrt. Warte 30 Minuten und versuche es erneut.} CLIPROXY_FAILED {CLIProxyAPI hat mit einem unerwarteten Fehler geantwortet.} RESET_BUSY {Für dieses Konto läuft bereits ein Reset. Warte kurz und lade neu.} RESET_NOT_AVAILABLE {Der Anbieter meldet für dieses Konto gerade keinen nutzbaren Reset.} RESET_PENDING {Die letzte Reset-Anfrage ist noch nicht bestätigt. Warte, bis aktuelle Limits sie bestätigen, bevor du einen neuen startest.} RESET_UNSUPPORTED {Dieser Kontotyp hat keine gesparten Resets.} RESET_COOLDOWN {Resets sind für dieses Konto in der Abkühlphase. Versuche es später erneut.} MCP_BUILDER_FETCH_AUTH {Der Dokumentationsserver hat die Zugangsdaten abgelehnt oder eine Anmeldeseite gezeigt. Prüfe die Authentifizierung für diesen Link und ob das Konto diese Seiten lesen darf.} MCP_BUILDER_MODEL_FILES {Das Assistenzmodell kann keine PDF- oder Bilddateien lesen. Füge den Text ein, lade ein anderes Format hoch oder wähle ein Modell, das Dateien annimmt.} MCP_BUILDER_FILE_UNSUPPORTED {Eine Datei ließ sich nicht lesen. Lade PDF-, Word-, PowerPoint-, Excel-, PNG-, JPEG-, WebP-, GIF- oder Textdateien wie Markdown, JSON, YAML oder HTML hoch.} MCP_BUILDER_FILE_SIZE {Jede Datei darf höchstens 10 MB groß sein.} MCP_BUILDER_FILES_SIZE {Alle Dateien zusammen dürfen höchstens 20 MB groß sein.} MCP_BUILDER_FILES_COUNT {Füge einem Entwurf höchstens 10 Dateien hinzu.} UNAUTHORIZED {Die Sitzung ist abgelaufen. Bitte erneut anmelden.} UPDATER_RECOVERY_REQUIRED {Behebe zuerst die im Update-Status angezeigte Migrationsstörung, bevor du ein weiteres Update anforderst.} UPDATER_OFFLINE {Der Updater ist nicht verbunden. Starte ihn und versuche es erneut.} UPDATER_PINNED {Der Image-Tag ist festgelegt. Ändere LLMHUB_TAG, um Updates zu erhalten.} SUB_ADD_UNAVAILABLE {Dieser Link ist nicht gültig. Bitte die Person, die ihn geteilt hat, um einen neuen.} SUB_ADD_LOGIN_INVALID {Dieses Konto ist bereits verbunden, und der Anbieter hat die neue Anmeldung nicht akzeptiert. Die bestehende Verbindung bleibt unverändert.} SUB_ADD_LOGIN_UNVERIFIED {Dieses Konto ist bereits verbunden. Der Anbieter konnte die neue Anmeldung nicht bestätigen, deshalb bleibt die bestehende Verbindung unverändert. Versuche es in ein paar Minuten erneut.} VERTEX_CREDENTIAL_REQUIRED {Füge einen JSON-Key eines Service-Accounts oder einen Express-Mode-API-Key ein.} VERTEX_SERVICE_ACCOUNT_INVALID {Das ist weder ein gültiger Service-Account-JSON-Key mit RSA-Private-Key noch ein API-Key.} VERTEX_PROJECT_INVALID {Gib die ID des Google-Cloud-Projekts ein, zum Beispiel my-project-123.} VERTEX_LOCATION_INVALID {Gib einen Vertex-AI-Standort ein, zum Beispiel global, us-central1 oder europe-west4.} LABEL_KEY_INVALID {Ein Label-Schlüssel ist ungültig. Verwende Kleinbuchstaben, Ziffern und Unterstriche und beginne mit einem Buchstaben.} LABEL_KEYS_LIMIT {Eine Liste enthält höchstens 20 Label-Schlüssel.} SSO_NOT_READY {Speichere zuerst Issuer-URL und Client-ID, setze OIDC_CLIENT_SECRET und schalte die Anmeldung mit OpenID Connect ein.} APP_ROLES_UNAVAILABLE {Dieser Anbieter bietet keine App-Rollen an.} APP_ROLES_CHECK_REQUIRED {Prüfe zuerst deinen Zugriff: Melde dich beim Anbieter mit einem Konto an, das für diese App die Rolle Admin hat.} ARCHIVE_PASSWORD_WEAK {Das Archiv-Passwort braucht mindestens 12 Zeichen.} ARCHIVE_PASSWORD_REQUIRED {Gib ein Archiv-Passwort für verschlüsselte ZIP-Dateien ein.} ARCHIVE_LOCK_NEEDS_RETENTION {Object Lock braucht eine Aufbewahrungsdauer. Lege fest, wie viele Tage Archive aufbewahrt werden.} ARCHIVE_DATASETS_REQUIRED {Wähle mindestens eine Datenart zum Archivieren.} ARCHIVE_STORAGE_REQUIRED {Richte zuerst im Tab Speicher den Objektspeicher ein.} BACKUP_STORAGE_REQUIRED {Gib zuerst einen Bucket und seinen Access Key ein.} BACKUP_RUNNING {Es läuft bereits ein Backup.} CONNECT_INVITE_INVALID {Das ist keine gültige Einladung. Füge die vollständige Einladung ein, die ein anderer Hub für dich erstellt hat.} CONNECT_URL_BLOCKED {Diese Hub-Adresse ist nicht erlaubt. Für eine Adresse im privaten Netz oder ohne HTTPS musst du den Schalter für private Netze einschalten.} CONNECT_API_BUDGET {Lege ein Budget fest, bevor du API-Anbieter teilst. Ohne Obergrenze könnte der andere Hub unbegrenzt Kosten verursachen.} CONNECT_SHARE_KEY {Dieser Key misst eine Connect-Freigabe. Einladung, Budget, Limits und Pausieren verwaltest du an der Freigabe im Tab Connect.} CONNECT_INVITE_USED {Diese Einladung wurde schon von einem anderen Hub eingelöst. Bitte die Person, die sie geteilt hat, um eine neue Einladung.} CONNECT_SELF {Diese Einladung wurde auf diesem Hub erstellt. Schicke sie der Person, mit der du teilen möchtest.} CONNECT_DUPLICATE {Dieser Hub ist mit dieser Einladung bereits verbunden.} CONNECT_ACCOUNT {Dieses Konto wird von einem anderen Hub geteilt, der die Anmeldung verwaltet. Zum Entfernen trenne die Verbindung zu diesem Hub im Tab Connect.} CONNECT_REJECTED {Der andere Hub hat die Einladung nicht akzeptiert. Sie wurde dort möglicherweise ersetzt oder gelöscht.} CONNECT_UNREACHABLE {Der andere Hub hat nicht geantwortet. Prüfe die Adresse und versuche es erneut.} CONNECT_INCOMPATIBLE {Der andere Hub antwortet in einem Format, das diese Version nicht versteht. Aktualisiere diesen Hub und versuche es erneut.} KNOWLEDGE_DISABLED {Wissensbasen sind für dein Unternehmen oder dein Konto nicht freigeschaltet. Bitte einen Admin, sie freizuschalten.} STORAGE_LIMIT_REACHED {Das Speicherlimit für Wissensbasen ist erreicht. Entferne Dokumente oder lass das Limit erhöhen.} FOLDER_NOT_FOUND {Dieser Ordner existiert nicht mehr. Bitte Seite neu laden.} FOLDER_EXISTS {Hier gibt es bereits einen Ordner mit diesem Namen.} FOLDER_CYCLE {Ein Ordner kann nicht in sich selbst oder einen seiner Unterordner verschoben werden.} FOLDER_TOO_DEEP {Ordner können höchstens 12 Ebenen tief verschachtelt werden.} FOLDER_LIMIT_REACHED {Diese Wissensbasis hat bereits die maximale Anzahl an Ordnern.} SOURCE_NOT_FOUND {Diese Quelle existiert nicht mehr. Bitte Seite neu laden.} SOURCE_BUSY {Diese Quelle läuft bereits. Warte, bis sie fertig ist.} SOURCE_LIMIT_REACHED {Diese Wissensbasis hat bereits die maximale Anzahl an Quellen.} NOT_TEXT_DOCUMENT {Nur als Text erstellte Dokumente können hier bearbeitet werden.} USERS_REQUIRED {Wähle mindestens einen Benutzer aus oder schalte die Einschränkung ab.} CRAWL_URL_INVALID {Gib eine vollständige Webadresse ein, zum Beispiel https://example.com/docs.} CRAWL_URL_BLOCKED {Diese Adresse ist nicht erlaubt. Webquellen lesen nur öffentliche Websites, keine privaten Netze, lokalen Hosts oder Cloud-Metadaten-Adressen.} CRAWL_CONFIG_INVALID {Die Einstellungen dieser Webquelle sind ungültig. Öffne sie und speichere sie erneut.} CRAWL_ROBOTS_DISALLOWED {Die robots.txt dieser Website erlaubt LLM Hub nicht, die Startadresse zu lesen.} CRAWL_SITEMAP_NOT_FOUND {Unter dieser Adresse, in der robots.txt und unter /sitemap.xml wurde keine Sitemap gefunden.} CRAWL_UNREACHABLE {Die Website antwortet nicht. Prüfe die Adresse und versuche es erneut.} CRAWL_SITEMAP_FAILED {Die Sitemap konnte nicht geladen werden. LLM Hub versucht es später erneut.} CRAWL_START_FAILED {Die Startadresse konnte nicht geladen werden. LLM Hub versucht es später erneut.} CONNECTION_NOT_FOUND {Die Verbindung dieser Quelle existiert nicht mehr. Wähle eine andere Verbindung.} CONNECTION_IN_USE {Quellen synchronisieren noch über diese Verbindung. Lösche diese Quellen zuerst.} CONNECTION_NEEDS_AUTH {Die Verbindung muss neu angemeldet werden. Öffne Verbindungen und wähle Verbinden.} CONNECTION_LIMIT_REACHED {Dieses Unternehmen hat die maximale Anzahl an Verbindungen erreicht.} OAUTH_APP_URL {Die OAuth-Anmeldung setzt voraus, dass der Hub unter einer https-Adresse läuft.} CONNECTION_URL_BLOCKED {Diese Dienstadresse ist nicht erlaubt. Verwende eine öffentliche https-Adresse.} CONNECTION_SECRET_REQUIRED {Gib das Geheimnis erneut ein, da sich Dienstadresse oder Konto geändert haben.} CONNECTION_REJECTED {Der Dienst hat die Zugangsdaten abgelehnt. Prüfe sie und versuche es erneut.} OAUTH_STATE_INVALID {Die Anmeldung ist abgelaufen oder wurde in einer anderen Sitzung gestartet. Starte sie erneut.} OAUTH_DENIED {Die Anmeldung wurde abgelehnt.} CONNECTION_RATE_LIMITED {Der Dienst begrenzt die Anfragen. Versuche es später erneut.} CONNECTION_UNREACHABLE {Der Dienst hat nicht geantwortet. Prüfe die Adresse und versuche es erneut.} CONNECTION_RESPONSE_INVALID {Der Dienst hat in einem unerwarteten Format geantwortet.} CONNECTION_KEY_INVALID {Der Schlüssel konnte nicht gelesen werden. Lade den privaten PEM-Schlüssel oder die JSON-Schlüsseldatei des Dienstkontos hoch.} CONNECTION_THUMBPRINT_REQUIRED {Gib den Fingerabdruck des Zertifikats ein oder lade eine PEM-Datei hoch, die auch das Zertifikat enthält.} CONNECTION_SITE_REQUIRED {Wähle die Confluence-Website dieser Verbindung unter Verbindungen.} CONNECTION_SITE_MISSING {Das Konto kann mit diesen Bereichen keine Confluence-Website öffnen. Prüfe die Bereiche der App und melde dich neu an.} PROVIDER_ROUTE_LOCKED {Adresse oder Art eines Endpunkts mit Anbieter können nur Benutzer ändern, die Anbieter verwalten dürfen. Bleibt die Adresse leer, gilt die Adresse des Anbieters.} UPSTREAM_URL_BLOCKED {Diese Adresse zeigt auf einen Link-Local- oder Cloud-Metadaten-Host und kann nicht als Upstream dienen.} INVITATION_NOT_SENT {Die Einladungs-E-Mail konnte nicht gesendet werden, daher wurde kein Konto angelegt. Prüfe die E-Mail-Einstellungen und versuche es erneut.} OAUTH_REQUEST_EXPIRED {Diese Anmeldeanfrage ist abgelaufen oder wurde bereits beantwortet. Starte die Verbindung in der App erneut.} OAUTH_SERVER_REQUIRED {Wähle mindestens einen MCP-Server für die App.} OAUTH_KNOWLEDGE_REQUIRED {Wähle mindestens eine Wissensdatenbank für die App.} OAUTH_PERMISSION_REQUIRED {Wähle mindestens eine Berechtigung für die App.} OAUTH_GRANT_NOT_FOUND {Diese App ist nicht mehr verbunden. Lade die Seite neu.} MCP_PERSONAL_NOT_ALLOWED {Dieser MCP-Server verwendet keine persönlichen Zugangsdaten.} SETUP_TICKET_INVALID {Dieser Einrichtungsbefehl ist abgelaufen oder wurde bereits verwendet. Erstelle einen neuen.} SETUP_TOOL_UNSUPPORTED {Für dieses Tool ist keine automatische Einrichtung verfügbar.} EMBED_ORIGIN_INVALID {Eine Einbettungs-Origin ist ungültig. Gib Origins wie https://intranet.example.com ohne Pfad an, höchstens 20.} EMBED_TARGET_REQUIRED {Wähle das Unternehmen oder Abo-Konto, das dieses Widget zeigt.} EMBED_EXPIRY_INVALID {Wähle ein Ablaufdatum in der Zukunft, höchstens ein Jahr voraus.} EMBED_LIMIT_REACHED {Du hast bereits die maximale Anzahl von 50 Widgets. Lösche zuerst eines.} MCP_DNS_FAILED {Der Hostname konnte nicht aufgelöst werden.} MCP_TLS_FAILED {Das TLS-Zertifikat des Servers konnte nicht geprüft werden.} MCP_INSTANCE_SLUG_TAKEN {Diese Kennung nutzt schon eine andere Instanz dieses MCP-Servers. Wähle eine andere.} MCP_DOCS_PURGED {Die gecrawlte Dokumentation ist nicht mehr gespeichert. Crawle sie erneut, um weitere Tools zu entwerfen.} MCP_BUILDER_BUDGET {Der Build hat sein Modellbudget aufgebraucht, bevor ein brauchbarer Server entworfen war. Wiederhole die fehlgeschlagenen Operationen, um mit einem neuen Budget fortzufahren.} MCP_BUILD_BUSY {Der Build läuft noch. Warte, bis er fertig ist, oder brich ihn ab.} JEV_BASE_URL_REQUIRED {Trage die Basis-URL deines Jev-Endpunkts ein.} JEV_URL_PRIVATE {Dieser Jev-Endpunkt liegt in einem privaten Netz oder nutzt http. Erlaube dafür den Zugriff aufs private Netz oder nutze eine öffentliche https-Adresse.} CHAT_BUSY {In diesem Chat wird noch eine Antwort geschrieben. Warte darauf oder stoppe sie zuerst.} VISION_UNSUPPORTED {Das gewählte Modell kann keine Bilder lesen. Wähle ein Modell, das Bilder versteht, oder entferne die Bilder.} MCP_SESSION_NEEDS_BASIC {Ein Login pro Anfrage braucht Benutzername und Passwort als Authentifizierung dieses Servers. Ändere zuerst die Authentifizierung.} other {Etwas ist schiefgelaufen. Bitte erneut versuchen.}}",
+  "code": {
+    "shared": {
+      "VALIDATION": "Bitte Eingaben prüfen und erneut versuchen.",
+      "NOT_FOUND": "Dieser Eintrag existiert nicht mehr. Bitte Seite neu laden.",
+      "MISSING_ID": "Bitte zuerst einen Eintrag wählen.",
+      "PLATFORM_ONLY": "Das können nur Plattform-Benutzer ändern.",
+      "FORBIDDEN": "Dafür fehlt die Berechtigung.",
+      "Forbidden": "Dafür fehlt die Berechtigung.",
+      "Unauthorized": "Die Sitzung ist abgelaufen. Bitte erneut anmelden.",
+      "RATE_LIMITED": "Zu viele Versuche. Versuche es später erneut.",
+      "INVALID_SCOPE": "Du kannst keine Berechtigungen vergeben, die du selbst nicht hast.",
+      "UNAUTHORIZED": "Die Sitzung ist abgelaufen. Bitte erneut anmelden.",
+      "other": "Etwas ist schiefgelaufen. Bitte erneut versuchen."
+    },
+    "names": {
+      "ALIAS_REQUIRED": "Bitte einen Alias eingeben.",
+      "ALIAS_RESERVED": "Dieser Name ist im Gateway reserviert. Wähle einen anderen Alias.",
+      "ALIAS_EXISTS": "Dieser Alias ist bereits vergeben.",
+      "NAME_EXISTS": "Dieser Name ist bereits vergeben."
+    },
+    "preset": {
+      "TEMPLATE_NOT_FOUND": "Eine gewählte Modellvorlage existiert nicht mehr. Bitte Seite neu laden."
+    },
+    "models": {
+      "VARIANT_TAKEN": "Ein Modell nutzt diesen Variantennamen schon. Benenne es zuerst um oder entferne es.",
+      "EXTRA_NAME_TAKEN": "Ein anderes Modell nutzt einen dieser Namen schon als Alias, weiteren Namen oder Variante. Wähle einen anderen Namen.",
+      "EXTRA_NAME_INVALID": "Erlaubt sind bis zu 20 weitere Namen mit je höchstens 120 Zeichen. Namen dürfen nicht auto lauten oder mit api/ oder anthropic/ beginnen.",
+      "PRICE_WINDOWS_OVERLAP": "Zwei Preisfenster decken dieselbe Zeit ab. Passe Beginn oder Ende an.",
+      "TEMPLATE_IN_USE": "API-Keys verwenden diese Vorlage noch. Bitte zuerst aus diesen Keys entfernen.",
+      "TEMPLATE_EMPTY": "Bitte der Vorlage mindestens eine Regel oder ein Modell hinzufügen.",
+      "PROVIDER_ROUTE_LOCKED": "Adresse oder Art eines Endpunkts mit Anbieter können nur Benutzer ändern, die Anbieter verwalten dürfen. Bleibt die Adresse leer, gilt die Adresse des Anbieters.",
+      "UPSTREAM_URL_BLOCKED": "Diese Adresse zeigt auf einen Link-Local- oder Cloud-Metadaten-Host und kann nicht als Upstream dienen."
+    },
+    "tenancy": {
+      "ORG_NOT_FOUND": "Unternehmen nicht gefunden.",
+      "TEAM_NOT_FOUND": "Abteilung nicht gefunden.",
+      "PROJECT_NOT_FOUND": "Projekt nicht gefunden.",
+      "USER_NOT_FOUND": "Benutzer nicht gefunden.",
+      "ORG_REQUIRED": "Wähle zuerst ein Unternehmen.",
+      "MEMBER_NOT_FOUND": "Person nicht gefunden.",
+      "MEMBER_EXISTS": "Im Unternehmen gibt es schon eine Person mit dieser E-Mail.",
+      "TEAM_NOT_IN_ORG": "Die Abteilung gehört zu einem anderen Unternehmen.",
+      "ORG_LOCKED": "Das Unternehmen lässt sich nachträglich nicht ändern.",
+      "HAS_CHILDREN": "Entferne zuerst, was darin liegt."
+    },
+    "keys": {
+      "KEY_BINDING_CONFLICT": "Ein Key gehört entweder zu einem Projekt oder zu einer Person.",
+      "ACCOUNT_NOT_FOUND": "Ein gewähltes Abo-Konto existiert nicht mehr. Lade die Seite neu.",
+      "CONNECT_SHARE_KEY": "Dieser Key misst eine Connect-Freigabe. Einladung, Budget, Limits und Pausieren verwaltest du an der Freigabe im Tab Connect."
+    },
+    "budgets": {
+      "BUDGET_EXCEEDS_PARENT": "Dieses Budget ist höher als ein Budget darüber. Senke es oder erhöhe zuerst das übergeordnete Budget.",
+      "BUDGET_NOT_CAPPED": "Lege zuerst ein Budget fest. Eine Erhöhung ergänzt nur ein bestehendes Limit.",
+      "ENTITY_REQUIRED": "Bitte wählen, wofür dieses Budget gilt.",
+      "UNKNOWN_ENTITY_TYPE": "Dieser Budgettyp wird nicht unterstützt."
+    },
+    "providers": {
+      "UNKNOWN_PROVIDER_KIND": "Bitte einen unterstützten Anbietertyp wählen.",
+      "BASE_URL_REQUIRED": "Bitte eine Basis-URL eingeben.",
+      "INVALID_URL": "Bitte eine http- oder https-URL eingeben.",
+      "ANTIGRAVITY_NOT_CONFIGURED": "Hinterlege zuerst auf der Abos-Seite das Google-OAuth-Client-Secret, bevor du dich mit Antigravity anmeldest.",
+      "ANTIGRAVITY_NO_PROJECT": "Google hat diesem Konto kein Cloud-Code-Projekt zugewiesen. Prüfe, ob das Konto in einer unterstützten Region Antigravity-Zugang hat.",
+      "VERTEX_CREDENTIAL_REQUIRED": "Füge einen JSON-Key eines Service-Accounts oder einen Express-Mode-API-Key ein.",
+      "VERTEX_SERVICE_ACCOUNT_INVALID": "Das ist weder ein gültiger Service-Account-JSON-Key mit RSA-Private-Key noch ein API-Key.",
+      "VERTEX_PROJECT_INVALID": "Gib die ID des Google-Cloud-Projekts ein, zum Beispiel my-project-123.",
+      "VERTEX_LOCATION_INVALID": "Gib einen Vertex-AI-Standort ein, zum Beispiel global, us-central1 oder europe-west4."
+    },
+    "upstream": {
+      "UPSTREAM_AUTH": "Der Anbieter hat den API-Key abgelehnt.",
+      "UPSTREAM_FAILED": "Der Anbieter hat nicht wie erwartet geantwortet. Bitte erneut versuchen.",
+      "UPSTREAM_RATE_LIMITED": "Der Anbieter begrenzt gerade die Nutzungsabfragen für dieses Konto. LLM Hub fragt automatisch wieder ab, sobald der Anbieter es zulässt.",
+      "UPSTREAM_EMPTY": "Der Anbieter hat keine Modelle geliefert. Die bisherige Liste bleibt erhalten."
+    },
+    "pricing": {
+      "MARKUP_EXISTS": "Für diesen Bereich und dieses Modell gibt es schon einen Aufschlag. Bearbeite stattdessen diesen.",
+      "MARKUP_TARGET_NOT_FOUND": "Das Unternehmen, die Abteilung oder das Projekt gibt es nicht mehr. Lade die Seite neu."
+    },
+    "catalog": {
+      "JEV_KEY_REQUIRED": "Trage den API-Key für System One ein oder wähle eine andere Jev-Quelle.",
+      "JEV_KEY_REENTER": "Der Jev-Endpunkt oder die Quelle hat sich geändert. Trage den API-Key für den neuen Endpunkt ein oder entferne den gespeicherten Key, wenn der Endpunkt keinen braucht.",
+      "CATALOG_BUSY": "Der Modellkatalog wird gerade aktualisiert. Versuche es gleich noch einmal.",
+      "CATALOG_TARGET_REQUIRED": "Dieser Eintrag hat noch kein Ziel-Alias. Lege zuerst einen Alias fest.",
+      "CATALOG_NOTHING_TO_ACTIVATE": "Für dieses Modell lässt sich kein Anbieter automatisch einschalten. Schalte einen Anbieter in der Liste ein.",
+      "JEV_BASE_URL_REQUIRED": "Trage die Basis-URL deines Jev-Endpunkts ein.",
+      "JEV_URL_PRIVATE": "Dieser Jev-Endpunkt liegt in einem privaten Netz oder nutzt http. Erlaube dafür den Zugriff aufs private Netz oder nutze eine öffentliche https-Adresse."
+    },
+    "playground": {
+      "NOT_REPLAYABLE": "Diese Anfrage kann nicht in der Spielwiese geöffnet werden."
+    },
+    "signIn": {
+      "SIGN_IN_REQUIRED": "Melde dich zuerst beim Konto des Anbieters an.",
+      "SIGN_IN_EXPIRED": "Die Anmeldung beim Anbieter ist abgelaufen. Melde dich erneut an.",
+      "SIGN_IN_DENIED": "Die Anmeldung wurde abgelehnt.",
+      "SIGN_IN_FAILED": "Die Anmeldung beim Anbieter hat nicht funktioniert. Versuche es erneut.",
+      "SIGN_IN_OTHER_ACCOUNT": "Du hast dich mit einem anderen Konto angemeldet. Neu verknüpfen behält ein Konto samt Statistiken, melde dich deshalb mit demselben Konto an oder füge das andere als neues Konto hinzu.",
+      "INTERNAL_SIGN_IN": "Abos bleiben immer im Abo-Pool und können nicht nur intern genutzt werden.",
+      "AUTH_FILE_INVALID": "Diese Datei ist keine gültige JSON-Auth-Datei.",
+      "AUTH_FILE_UNSUPPORTED": "Diesen Kontotyp kann LLM Hub nicht importieren. Unterstützt werden Auth-Dateien von Codex, Claude, Antigravity und xAI.",
+      "AUTH_FILE_INCOMPLETE": "In der Auth-Datei fehlt das Access-Token, das Refresh-Token oder die Konto-ID.",
+      "AUTH_FILE_EXPIRED": "Das Refresh-Token in dieser Datei ist abgelaufen oder wurde abgelehnt. Melde dich erneut in CLIProxyAPI an und importiere eine frisch exportierte Datei, oder verbinde das Abo hier neu.",
+      "AUTH_FILE_REVOKED": "Der Anbieter akzeptiert diese Zugangsdaten nicht mehr, und ihr Refresh-Token wurde schon verbraucht. Die Quelle (zum Beispiel CLIProxyAPI) hat sie seit dem Export erneuert. Exportiere die aktuelle Datei erneut oder verbinde das Abo hier neu.",
+      "AUTH_FILE_KIND_MISMATCH": "Diese Auth-Datei gehört zu einem anderen Abo-Typ.",
+      "AUTH_FILE_TOO_LARGE": "Diese Datei ist zu groß für eine Auth-Datei.",
+      "AUTH_FILE_TOO_MANY": "Dieser Import enthält zu viele Konten. Importiere weniger Dateien auf einmal."
+    },
+    "guardrails": {
+      "INVALID_PATTERN": "Eine Regel enthält ein ungültiges oder unsicheres Muster. Korrigiere die markierte Zeile."
+    },
+    "reports": {
+      "RECIPIENTS_REQUIRED": "Füge mindestens einen Empfänger hinzu.",
+      "RECIPIENTS_INVALID": "Gib bis zu 20 gültige E-Mail-Adressen ein.",
+      "MAIL_DISABLED": "Auf diesem Server ist kein E-Mail-Versand eingerichtet."
+    },
+    "settings": {
+      "ALERT_RECIPIENTS_INVALID": "Gib bis zu 10 gültige E-Mail-Adressen für Alarm-E-Mails ein.",
+      "SSO_NOT_READY": "Speichere zuerst Issuer-URL und Client-ID, setze OIDC_CLIENT_SECRET und schalte die Anmeldung mit OpenID Connect ein.",
+      "APP_ROLES_UNAVAILABLE": "Dieser Anbieter bietet keine App-Rollen an.",
+      "APP_ROLES_CHECK_REQUIRED": "Prüfe zuerst deinen Zugriff: Melde dich beim Anbieter mit einem Konto an, das für diese App die Rolle Admin hat.",
+      "ARCHIVE_PASSWORD_WEAK": "Das Archiv-Passwort braucht mindestens 12 Zeichen.",
+      "ARCHIVE_PASSWORD_REQUIRED": "Gib ein Archiv-Passwort für verschlüsselte ZIP-Dateien ein.",
+      "ARCHIVE_LOCK_NEEDS_RETENTION": "Object Lock braucht eine Aufbewahrungsdauer. Lege fest, wie viele Tage Archive aufbewahrt werden.",
+      "ARCHIVE_DATASETS_REQUIRED": "Wähle mindestens eine Datenart zum Archivieren.",
+      "ARCHIVE_STORAGE_REQUIRED": "Richte zuerst im Tab Speicher den Objektspeicher ein.",
+      "BACKUP_STORAGE_REQUIRED": "Gib zuerst einen Bucket und seinen Access Key ein.",
+      "BACKUP_RUNNING": "Es läuft bereits ein Backup."
+    },
+    "inference": {
+      "EMBEDDING_MODEL_REQUIRED": "Wähle ein Embedding-Modell aus oder lege unter Einstellungen einen Standard fest.",
+      "UNKNOWN_MODEL": "Diesen Modell-Alias gibt es nicht.",
+      "MODEL_ROLE": "Dieses Modell passt nicht zum Typ, den dieses Feld braucht.",
+      "MODEL_NOT_ROUTABLE": "Dieses Modell hat keine aktive Route, die Konsolenfunktionen nutzen können. Gib ihm zuerst eine API- oder interne Route.",
+      "MODEL_REQUIRED": "Wähle zuerst ein Modell."
+    },
+    "mcp": {
+      "MCP_URL_INVALID": "Gib eine gültige http- oder https-URL ohne Zugangsdaten ein.",
+      "MCP_URL_INSECURE": "Nutze https oder markiere den Server als intern, um http zu erlauben.",
+      "MCP_URL_BLOCKED": "Diese Adresse ist nicht erlaubt. Private Adressen brauchen den Schalter „Intern“, Cloud-Metadaten-Adressen sind immer gesperrt.",
+      "MCP_SECRET_REQUIRED": "Gib das Token oder den Header-Wert für diesen Server ein.",
+      "MCP_UNREACHABLE": "Der MCP-Server oder sein Autorisierungsserver war nicht erreichbar.",
+      "MCP_TIMEOUT": "Der MCP-Server oder sein Autorisierungsserver hat nicht rechtzeitig geantwortet.",
+      "MCP_OAUTH_DISCOVERY": "Der Autorisierungsserver wurde nicht gefunden. Läuft er im privaten Netz, markiere den Server als intern.",
+      "MCP_OAUTH_UNSUPPORTED": "Der Autorisierungsserver unterstützt die sichere Anmeldung nicht, die das Gateway braucht (Authorization Code mit PKCE).",
+      "MCP_OAUTH_CLIENT_REQUIRED": "Der Autorisierungsserver registriert Clients nicht automatisch. Gib beim Server eine Client-ID ein.",
+      "MCP_OAUTH_REGISTRATION": "Der Autorisierungsserver hat die Client-Registrierung abgelehnt.",
+      "MCP_OAUTH_TOKEN": "Der Autorisierungsserver hat kein Token ausgestellt.",
+      "MCP_OAUTH_STATE": "Die Anmeldung ist abgelaufen oder wurde woanders gestartet. Starte sie erneut.",
+      "MCP_OAUTH_DENIED": "Die Anmeldung wurde abgelehnt.",
+      "MCP_OAUTH_APP_URL": "Die Anmeldung braucht die Konsole unter https oder localhost. Prüfe NEXT_PUBLIC_APP_URL.",
+      "MCP_PERSONAL_NOT_ALLOWED": "Dieser MCP-Server verwendet keine persönlichen Zugangsdaten.",
+      "MCP_DNS_FAILED": "Der Hostname konnte nicht aufgelöst werden.",
+      "MCP_TLS_FAILED": "Das TLS-Zertifikat des Servers konnte nicht geprüft werden.",
+      "MCP_INSTANCE_SLUG_TAKEN": "Diese Kennung nutzt schon eine andere Instanz dieses MCP-Servers. Wähle eine andere.",
+      "MCP_SESSION_NEEDS_BASIC": "Ein Login pro Anfrage braucht Benutzername und Passwort als Authentifizierung dieses Servers. Ändere zuerst die Authentifizierung."
+    },
+    "roles": {
+      "ROLE_NOT_FOUND": "Eine ausgewählte Rolle gibt es nicht mehr. Lade die Seite neu.",
+      "INVITATION_NOT_SENT": "Die Einladungs-E-Mail konnte nicht gesendet werden, daher wurde kein Konto angelegt. Prüfe die E-Mail-Einstellungen und versuche es erneut."
+    },
+    "integration": {
+      "INTEGRATION_NOT_FOUND": "Integration nicht gefunden.",
+      "TOOL_NOT_PUBLISHED": "Dieses Werkzeug ist für den Agenten nicht veröffentlicht.",
+      "APPROVAL_REQUIRED": "Diese Aktion braucht eine Freigabe, die noch fehlt.",
+      "LIFECYCLE_BLOCKED": "Diese Änderung ist im aktuellen Status nicht erlaubt.",
+      "SPEC_INVALID": "Die API-Spezifikation konnte nicht importiert werden.",
+      "CREDENTIAL_REQUIRED": "Für diesen Schritt fehlen Zugangsdaten.",
+      "AGENT_REQUIRED": "Wähle zuerst einen Agenten.",
+      "POLICY_DENIED": "Die Berechtigungsrichtlinie hat die Aktion verweigert.",
+      "DESTINATION_BLOCKED": "Diese Adresse ist nicht erlaubt."
+    },
+    "builder": {
+      "MCP_BUILDER_MODEL": "Für den Assistenten ist kein nutzbares Modell hinterlegt. Wähle ein aktives Modell.",
+      "MCP_BUILDER_EMPTY": "Der Assistent hat keine brauchbaren Tools geliefert.",
+      "MCP_BUILDER_DRAFT": "Der Assistent hat keinen brauchbaren Server-Entwurf geliefert.",
+      "MCP_BUILDER_DOCS_LONG": "Die Dokumentation ist zu lang für das Assistenzmodell. Wähle ein Modell mit größerem Kontextfenster oder füge ein OpenAPI-Dokument ein.",
+      "MCP_BUILDER_FETCH": "Die Dokumentation ließ sich über einen Link nicht laden. Prüfe Adresse und Authentifizierung, oder füge das Dokument ein bzw. lade es hoch.",
+      "MCP_BUILDER_FETCH_SIZE": "Das verlinkte Dokument ist größer als 8 MB.",
+      "MCP_BUILDER_FETCH_AUTH": "Der Dokumentationsserver hat die Zugangsdaten abgelehnt oder eine Anmeldeseite gezeigt. Prüfe die Authentifizierung für diesen Link und ob das Konto diese Seiten lesen darf.",
+      "MCP_BUILDER_MODEL_FILES": "Das Assistenzmodell kann keine PDF- oder Bilddateien lesen. Füge den Text ein, lade ein anderes Format hoch oder wähle ein Modell, das Dateien annimmt.",
+      "MCP_BUILDER_FILE_UNSUPPORTED": "Eine Datei ließ sich nicht lesen. Lade PDF-, Word-, PowerPoint-, Excel-, PNG-, JPEG-, WebP-, GIF- oder Textdateien wie Markdown, JSON, YAML oder HTML hoch.",
+      "MCP_BUILDER_FILE_SIZE": "Jede Datei darf höchstens 10 MB groß sein.",
+      "MCP_BUILDER_FILES_SIZE": "Alle Dateien zusammen dürfen höchstens 20 MB groß sein.",
+      "MCP_BUILDER_FILES_COUNT": "Füge einem Entwurf höchstens 10 Dateien hinzu.",
+      "MCP_DOCS_PURGED": "Die gecrawlte Dokumentation ist nicht mehr gespeichert. Crawle sie erneut, um weitere Tools zu entwerfen.",
+      "MCP_BUILDER_BUDGET": "Der Build hat sein Modellbudget aufgebraucht, bevor ein brauchbarer Server entworfen war. Wiederhole die fehlgeschlagenen Operationen, um mit einem neuen Budget fortzufahren.",
+      "MCP_BUILD_BUSY": "Der Build läuft noch. Warte, bis er fertig ist, oder brich ihn ab."
+    },
+    "import": {
+      "CLIPROXY_URL_INVALID": "Gib die CLIProxyAPI-Adresse als http- oder https-URL ein, zum Beispiel http://127.0.0.1:8317.",
+      "CLIPROXY_UNREACHABLE": "CLIProxyAPI hat unter dieser Adresse nicht geantwortet. Prüfe Host, Port und ob dieser Hub sie erreicht.",
+      "CLIPROXY_KEY_REJECTED": "CLIProxyAPI hat den Management-Schlüssel abgelehnt.",
+      "CLIPROXY_REMOTE_DISABLED": "CLIProxyAPI nimmt Management-Anfragen nur vom eigenen Rechner an. Setze in seiner Konfiguration unter management (in älteren Versionen remote-management) allow-remote auf true.",
+      "CLIPROXY_MANAGEMENT_OFF": "Die Management-API dieser CLIProxyAPI ist aus. Setze in ihrer Konfiguration unter management (in älteren Versionen remote-management) einen secret-key und starte sie neu.",
+      "CLIPROXY_LOCKED": "CLIProxyAPI hat diesen Hub nach zu vielen falschen Schlüsseln gesperrt. Warte 30 Minuten und versuche es erneut.",
+      "CLIPROXY_FAILED": "CLIProxyAPI hat mit einem unerwarteten Fehler geantwortet."
+    },
+    "resets": {
+      "RESET_BUSY": "Für dieses Konto läuft bereits ein Reset. Warte kurz und lade neu.",
+      "RESET_NOT_AVAILABLE": "Der Anbieter meldet für dieses Konto gerade keinen nutzbaren Reset.",
+      "RESET_PENDING": "Die letzte Reset-Anfrage ist noch nicht bestätigt. Warte, bis aktuelle Limits sie bestätigen, bevor du einen neuen startest.",
+      "RESET_UNSUPPORTED": "Dieser Kontotyp hat keine gesparten Resets.",
+      "RESET_COOLDOWN": "Resets sind für dieses Konto in der Abkühlphase. Versuche es später erneut."
+    },
+    "updater": {
+      "UPDATER_RECOVERY_REQUIRED": "Behebe zuerst die im Update-Status angezeigte Migrationsstörung, bevor du ein weiteres Update anforderst.",
+      "UPDATER_OFFLINE": "Der Updater ist nicht verbunden. Starte ihn und versuche es erneut.",
+      "UPDATER_PINNED": "Der Image-Tag ist festgelegt. Ändere LLMHUB_TAG, um Updates zu erhalten."
+    },
+    "subAdd": {
+      "SUB_ADD_UNAVAILABLE": "Dieser Link ist nicht gültig. Bitte die Person, die ihn geteilt hat, um einen neuen.",
+      "SUB_ADD_LOGIN_INVALID": "Dieses Konto ist bereits verbunden, und der Anbieter hat die neue Anmeldung nicht akzeptiert. Die bestehende Verbindung bleibt unverändert.",
+      "SUB_ADD_LOGIN_UNVERIFIED": "Dieses Konto ist bereits verbunden. Der Anbieter konnte die neue Anmeldung nicht bestätigen, deshalb bleibt die bestehende Verbindung unverändert. Versuche es in ein paar Minuten erneut."
+    },
+    "labels": {
+      "LABEL_KEY_INVALID": "Ein Label-Schlüssel ist ungültig. Verwende Kleinbuchstaben, Ziffern und Unterstriche und beginne mit einem Buchstaben.",
+      "LABEL_KEYS_LIMIT": "Eine Liste enthält höchstens 20 Label-Schlüssel."
+    },
+    "connect": {
+      "CONNECT_INVITE_INVALID": "Das ist keine gültige Einladung. Füge die vollständige Einladung ein, die ein anderer Hub für dich erstellt hat.",
+      "CONNECT_URL_BLOCKED": "Diese Hub-Adresse ist nicht erlaubt. Für eine Adresse im privaten Netz oder ohne HTTPS musst du den Schalter für private Netze einschalten.",
+      "CONNECT_API_BUDGET": "Lege ein Budget fest, bevor du API-Anbieter teilst. Ohne Obergrenze könnte der andere Hub unbegrenzt Kosten verursachen.",
+      "CONNECT_INVITE_USED": "Diese Einladung wurde schon von einem anderen Hub eingelöst. Bitte die Person, die sie geteilt hat, um eine neue Einladung.",
+      "CONNECT_SELF": "Diese Einladung wurde auf diesem Hub erstellt. Schicke sie der Person, mit der du teilen möchtest.",
+      "CONNECT_DUPLICATE": "Dieser Hub ist mit dieser Einladung bereits verbunden.",
+      "CONNECT_ACCOUNT": "Dieses Konto wird von einem anderen Hub geteilt, der die Anmeldung verwaltet. Zum Entfernen trenne die Verbindung zu diesem Hub im Tab Connect.",
+      "CONNECT_REJECTED": "Der andere Hub hat die Einladung nicht akzeptiert. Sie wurde dort möglicherweise ersetzt oder gelöscht.",
+      "CONNECT_UNREACHABLE": "Der andere Hub hat nicht geantwortet. Prüfe die Adresse und versuche es erneut.",
+      "CONNECT_INCOMPATIBLE": "Der andere Hub antwortet in einem Format, das diese Version nicht versteht. Aktualisiere diesen Hub und versuche es erneut."
+    },
+    "knowledgeRead": {
+      "KNOWLEDGE_DISABLED": "Wissensbasen sind für dein Unternehmen oder dein Konto nicht freigeschaltet. Bitte einen Admin, sie freizuschalten."
+    },
+    "knowledge": {
+      "STORAGE_LIMIT_REACHED": "Das Speicherlimit für Wissensbasen ist erreicht. Entferne Dokumente oder lass das Limit erhöhen.",
+      "FOLDER_NOT_FOUND": "Dieser Ordner existiert nicht mehr. Bitte Seite neu laden.",
+      "FOLDER_EXISTS": "Hier gibt es bereits einen Ordner mit diesem Namen.",
+      "FOLDER_CYCLE": "Ein Ordner kann nicht in sich selbst oder einen seiner Unterordner verschoben werden.",
+      "FOLDER_TOO_DEEP": "Ordner können höchstens 12 Ebenen tief verschachtelt werden.",
+      "FOLDER_LIMIT_REACHED": "Diese Wissensbasis hat bereits die maximale Anzahl an Ordnern.",
+      "SOURCE_NOT_FOUND": "Diese Quelle existiert nicht mehr. Bitte Seite neu laden.",
+      "SOURCE_BUSY": "Diese Quelle läuft bereits. Warte, bis sie fertig ist.",
+      "SOURCE_LIMIT_REACHED": "Diese Wissensbasis hat bereits die maximale Anzahl an Quellen.",
+      "NOT_TEXT_DOCUMENT": "Nur als Text erstellte Dokumente können hier bearbeitet werden.",
+      "USERS_REQUIRED": "Wähle mindestens einen Benutzer aus oder schalte die Einschränkung ab.",
+      "CRAWL_URL_INVALID": "Gib eine vollständige Webadresse ein, zum Beispiel https://example.com/docs.",
+      "CRAWL_URL_BLOCKED": "Diese Adresse ist nicht erlaubt. Webquellen lesen nur öffentliche Websites, keine privaten Netze, lokalen Hosts oder Cloud-Metadaten-Adressen.",
+      "CRAWL_CONFIG_INVALID": "Die Einstellungen dieser Webquelle sind ungültig. Öffne sie und speichere sie erneut.",
+      "CRAWL_ROBOTS_DISALLOWED": "Die robots.txt dieser Website erlaubt LLM Hub nicht, die Startadresse zu lesen.",
+      "CRAWL_SITEMAP_NOT_FOUND": "Unter dieser Adresse, in der robots.txt und unter /sitemap.xml wurde keine Sitemap gefunden.",
+      "CRAWL_UNREACHABLE": "Die Website antwortet nicht. Prüfe die Adresse und versuche es erneut.",
+      "CRAWL_SITEMAP_FAILED": "Die Sitemap konnte nicht geladen werden. LLM Hub versucht es später erneut.",
+      "CRAWL_START_FAILED": "Die Startadresse konnte nicht geladen werden. LLM Hub versucht es später erneut.",
+      "CONNECTION_NOT_FOUND": "Die Verbindung dieser Quelle existiert nicht mehr. Wähle eine andere Verbindung.",
+      "CONNECTION_IN_USE": "Quellen synchronisieren noch über diese Verbindung. Lösche diese Quellen zuerst.",
+      "CONNECTION_NEEDS_AUTH": "Die Verbindung muss neu angemeldet werden. Öffne Verbindungen und wähle Verbinden.",
+      "CONNECTION_LIMIT_REACHED": "Dieses Unternehmen hat die maximale Anzahl an Verbindungen erreicht.",
+      "OAUTH_APP_URL": "Die OAuth-Anmeldung setzt voraus, dass der Hub unter einer https-Adresse läuft.",
+      "CONNECTION_URL_BLOCKED": "Diese Dienstadresse ist nicht erlaubt. Verwende eine öffentliche https-Adresse.",
+      "CONNECTION_SECRET_REQUIRED": "Gib das Geheimnis erneut ein, da sich Dienstadresse oder Konto geändert haben.",
+      "CONNECTION_REJECTED": "Der Dienst hat die Zugangsdaten abgelehnt. Prüfe sie und versuche es erneut.",
+      "OAUTH_STATE_INVALID": "Die Anmeldung ist abgelaufen oder wurde in einer anderen Sitzung gestartet. Starte sie erneut.",
+      "OAUTH_DENIED": "Die Anmeldung wurde abgelehnt.",
+      "CONNECTION_RATE_LIMITED": "Der Dienst begrenzt die Anfragen. Versuche es später erneut.",
+      "CONNECTION_UNREACHABLE": "Der Dienst hat nicht geantwortet. Prüfe die Adresse und versuche es erneut.",
+      "CONNECTION_RESPONSE_INVALID": "Der Dienst hat in einem unerwarteten Format geantwortet.",
+      "CONNECTION_KEY_INVALID": "Der Schlüssel konnte nicht gelesen werden. Lade den privaten PEM-Schlüssel oder die JSON-Schlüsseldatei des Dienstkontos hoch.",
+      "CONNECTION_THUMBPRINT_REQUIRED": "Gib den Fingerabdruck des Zertifikats ein oder lade eine PEM-Datei hoch, die auch das Zertifikat enthält.",
+      "CONNECTION_SITE_REQUIRED": "Wähle die Confluence-Website dieser Verbindung unter Verbindungen.",
+      "CONNECTION_SITE_MISSING": "Das Konto kann mit diesen Bereichen keine Confluence-Website öffnen. Prüfe die Bereiche der App und melde dich neu an."
+    },
+    "oauth": {
+      "OAUTH_REQUEST_EXPIRED": "Diese Anmeldeanfrage ist abgelaufen oder wurde bereits beantwortet. Starte die Verbindung in der App erneut.",
+      "OAUTH_SERVER_REQUIRED": "Wähle mindestens einen MCP-Server für die App.",
+      "OAUTH_KNOWLEDGE_REQUIRED": "Wähle mindestens eine Wissensdatenbank für die App.",
+      "OAUTH_PERMISSION_REQUIRED": "Wähle mindestens eine Berechtigung für die App.",
+      "OAUTH_GRANT_NOT_FOUND": "Diese App ist nicht mehr verbunden. Lade die Seite neu."
+    },
+    "tools": {
+      "SETUP_TICKET_INVALID": "Dieser Einrichtungsbefehl ist abgelaufen oder wurde bereits verwendet. Erstelle einen neuen.",
+      "SETUP_TOOL_UNSUPPORTED": "Für dieses Tool ist keine automatische Einrichtung verfügbar."
+    },
+    "embed": {
+      "EMBED_ORIGIN_INVALID": "Eine Einbettungs-Origin ist ungültig. Gib Origins wie https://intranet.example.com ohne Pfad an, höchstens 20.",
+      "EMBED_TARGET_REQUIRED": "Wähle das Unternehmen oder Abo-Konto, das dieses Widget zeigt.",
+      "EMBED_EXPIRY_INVALID": "Wähle ein Ablaufdatum in der Zukunft, höchstens ein Jahr voraus.",
+      "EMBED_LIMIT_REACHED": "Du hast bereits die maximale Anzahl von 50 Widgets. Lösche zuerst eines."
+    },
+    "chat": {
+      "CHAT_BUSY": "In diesem Chat wird noch eine Antwort geschrieben. Warte darauf oder stoppe sie zuerst.",
+      "VISION_UNSUPPORTED": "Das gewählte Modell kann keine Bilder lesen. Wähle ein Modell, das Bilder versteht, oder entferne die Bilder."
+    }
+  },
   "boundary": {
     "title": "Etwas ist schiefgelaufen",
     "description": "Die Konsole hat einen unerwarteten Fehler. Bitte erneut versuchen.",

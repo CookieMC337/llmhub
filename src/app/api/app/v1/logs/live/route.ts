@@ -19,13 +19,14 @@ export const GET = appRoute({ permission: PERMISSIONS.SPEND_READ, query: liveLog
     return closing;
   }
   const url = new URL(req.url);
+  const scope = spendScope(principal);
   const stream = logStream({
     sessionId: principal.sessionId,
-    scope: spendScope(principal),
+    scope,
     filters: logFiltersFromSearch(url.search),
     sinceMs: liveSince(url.searchParams.get("since"), Date.now()),
     signal: req.signal,
-    checkAccess: appLiveSessionAccess(principal.workspaceOrgId ?? null),
+    checkAccess: appLiveSessionAccess(scope.orgId ?? null),
   });
   return new Response(stream, { headers: LIVE_HEADERS });
 });
