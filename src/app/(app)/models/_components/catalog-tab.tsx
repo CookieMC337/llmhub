@@ -12,11 +12,13 @@ import SearchSelect from "@/components/console/search-select";
 import StatCard from "@/components/console/stat-card";
 import { useErrorToast } from "@/components/console/use-error-toast";
 import {
+  deleteCatalogGroupsAction,
   loadCatalogAction,
   refreshCatalogAction,
   setCatalogEntryActiveAction,
   setCatalogGroupActiveAction,
   setCatalogGroupAutoRoutesAction,
+  setCatalogGroupsActiveAction,
 } from "../_action";
 import { useActionData } from "@/lib/hooks/use-action-data";
 import { useClock } from "@/lib/hooks/use-clock";
@@ -27,9 +29,12 @@ import { useSearchParam } from "@/lib/hooks/use-search-param";
 import type { ActionFail } from "@/types/actions";
 import type { CatalogEntryView, CatalogFamilyView, CatalogGroupView, CatalogView } from "@/types/model-catalog";
 import AssignDialog from "./assign-dialog";
+import BulkBar from "./bulk-bar";
 import CatalogFamily from "./catalog-family";
+import type { BulkAction } from "./model-selection";
+import { useModelSelection } from "./use-model-selection";
 
-const FILTERS = ["all", "active", "fresh", "missing", "disabled"] as const;
+const FILTERS = ["all", "active", "fresh", "missing", "disabled", "unrouted"] as const;
 const PAGE_SIZE = 40;
 const HOUR_MS = 3_600_000;
 
@@ -41,6 +46,7 @@ const ALL_ROLES = "all";
 
 function matchesFilter(group: CatalogGroupView, filter: Filter): boolean {
   if (filter === "all") return true;
+  if (filter === "unrouted") return group.state !== "missing" && group.routing === "none";
   if (filter === "fresh") return group.state !== "missing" && group.entries.some((entry) => entry.status === "new");
   return group.state === filter;
 }
@@ -122,18 +128,31 @@ export default function CatalogTab() {
     assignState.open();
   }
 
+  const families = view?.families ?? [];
+  const needle = query.trim().toLowerCase();
+  const roles = MODEL_ROLES.filter((option) => families.some((family) => family.role === option));
+  const shownRole = roles.some((option) => option === role) ? role : ALL_ROLES;
+  const visible = visibleFamilies(families, filter, tag, shownRole, needle);
+  const shown = visible.slice(0, limit);
+  const aliases = families.flatMap((family) => family.variants);
+  const visibleAliases = visible.flatMap((family) => family.variants);
+  const selection = useModelSelection(visibleAliases, aliases);
+
   if (!view) {
     return <PageStatus state={page} stats={3} layout="panels" />;
   }
 
+  async function runBulk(action: BulkAction, targets: string[]) {
+    const result =
+      action === "delete"
+        ? await deleteCatalogGroupsAction({ aliases: targets })
+        : await setCatalogGroupsActiveAction({ aliases: targets, enabled: action === "enable" });
+    if (!isActionFail(result)) setView(result.view);
+    return result;
+  }
+
   const state = view.state;
   const hours = view.refreshMs / HOUR_MS;
-  const needle = query.trim().toLowerCase();
-  const roles = MODEL_ROLES.filter((option) => view.families.some((family) => family.role === option));
-  const shownRole = roles.some((option) => option === role) ? role : ALL_ROLES;
-  const visible = visibleFamilies(view.families, filter, tag, shownRole, needle);
-  const shown = visible.slice(0, limit);
-  const aliases = view.families.flatMap((family) => family.variants);
   const activeCount = aliases.filter((group) => group.state === "active").length;
   const freshCount = aliases.filter((group) => matchesFilter(group, "fresh")).length;
   const handlers = {
@@ -148,6 +167,7 @@ export default function CatalogTab() {
         setCatalogEntryActiveAction({ providerId: entry.providerId, upstreamId: entry.upstreamId, active }),
       ),
     onAssign: openAssign,
+    selection,
   };
   const refreshButton = view.canManage ? (
     <Button isPending={refreshing} onPress={refresh}>
@@ -306,6 +326,15 @@ export default function CatalogTab() {
               />
             ) : null}
           </div>
+          {view.canManage ? (
+            <BulkBar
+              rows={visibleAliases}
+              selection={selection}
+              filtered={visibleAliases.length < aliases.length}
+              shown={shown.flatMap((family) => family.variants.map((group) => group.alias))}
+              run={runBulk}
+            />
+          ) : null}
           {shown.length === 0 ? (
             <EmptyState icon={BookOpen} title={t("noResults")} />
           ) : (

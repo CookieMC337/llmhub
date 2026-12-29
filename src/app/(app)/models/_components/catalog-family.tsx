@@ -12,6 +12,8 @@ import { isSignInKind } from "@/lib/gateway/upstreams/provider-kinds";
 import { catalogEntryKey } from "@/lib/gateway/catalog/model-catalog";
 import { setSearchParams } from "@/lib/hooks/use-search-param";
 import type { CatalogEntryView, CatalogFamilyView, CatalogGroupView } from "@/types/model-catalog";
+import SelectBox from "./select-box";
+import type { ModelSelection } from "./use-model-selection";
 
 type Handlers = {
   canManage: boolean;
@@ -21,6 +23,7 @@ type Handlers = {
   onAutoRoutes: (alias: string, autoRoutes: boolean | null) => void;
   onEntryActive: (entry: CatalogEntryView, active: boolean) => void;
   onAssign: (entry: CatalogEntryView, alias: string) => void;
+  selection: ModelSelection;
 };
 
 const AUTO_MODES = ["inherit", "on", "off"] as const;
@@ -56,6 +59,12 @@ function GroupSwitch({ group, handlers }: { group: CatalogGroupView; handlers: H
       </Switch.Content>
     </Switch>
   );
+}
+
+function CatalogSelect({ label, groups, handlers }: { label: string; groups: CatalogGroupView[]; handlers: Handlers }) {
+  if (!handlers.canManage) return null;
+  const aliases = groups.map((group) => group.alias);
+  return <SelectBox mark={handlers.selection.markOf(aliases)} label={label} onChange={(on) => handlers.selection.set(aliases, on)} />;
 }
 
 function VariantBody({ group, handlers, inset = false }: { group: CatalogGroupView; handlers: Handlers; inset?: boolean }) {
@@ -242,6 +251,7 @@ function VariantBody({ group, handlers, inset = false }: { group: CatalogGroupVi
 
 export default function CatalogFamily({ family, handlers }: { family: CatalogFamilyView; handlers: Handlers }) {
   const t = useTranslations("ModelCatalog");
+  const tBulk = useTranslations("ModelBulk");
   const format = useFormatter();
   const standard = family.variants.find((variant) => !variant.tag);
   const tagged = family.variants.filter((variant) => variant.tag);
@@ -256,6 +266,11 @@ export default function CatalogFamily({ family, handlers }: { family: CatalogFam
   return (
     <Disclosure id={family.family}>
       <div className="flex flex-wrap items-center gap-3 py-2">
+        <CatalogSelect
+          label={tBulk("select.family", { family: family.family, count: family.variants.length })}
+          groups={family.variants}
+          handlers={handlers}
+        />
         <Disclosure.Heading className="min-w-0 flex-1">
           <Disclosure.Trigger className="flex w-full min-w-0 items-center gap-3 text-left">
             <Disclosure.Indicator />
@@ -297,6 +312,7 @@ export default function CatalogFamily({ family, handlers }: { family: CatalogFam
               <Card.Content className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <CatalogSelect label={tBulk("select.one", { alias: variant.alias })} groups={[variant]} handlers={handlers} />
                     <Chip size="sm" variant="soft" color="warning">
                       {t("tag", { tag: variant.tag })}
                     </Chip>

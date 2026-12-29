@@ -23,7 +23,7 @@
     "served": "{count, plural, one {# of them still has a usable provider.} other {# of them still have a usable provider.}}",
     "submit": "{count, plural, one {Delete # model} other {Delete # models}}"
   },
-  "names": "{names}{rest, plural, =0 {} one { and # more} other { and # more}}",
+  "rest": "{count, plural, one {# more} other {# more}}",
   "references": {
     "title": "Still in use",
     "hint": "These entries stay unchanged and point to a model that no longer exists after the deletion.",

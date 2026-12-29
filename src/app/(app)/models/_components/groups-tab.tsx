@@ -12,8 +12,15 @@ import PageStatus from "@/components/console/page-status";
 import RowCard, { RowCards, TABLE_FROM_LG } from "@/components/console/row-cards";
 import { columnSort, descriptorOf, sortByColumn, type ColumnSort } from "@/components/console/table-sort";
 import { useErrorToast } from "@/components/console/use-error-toast";
+import SearchSelect from "@/components/console/search-select";
 import RowMenu, { type RowMenuItem } from "@/components/providers/row-menu";
-import { deleteModelGroupAction, loadModelsAction, setModelGroupEnabledAction } from "../_action";
+import {
+  deleteModelGroupAction,
+  deleteModelGroupsAction,
+  loadModelsAction,
+  setModelGroupEnabledAction,
+  setModelGroupsEnabledAction,
+} from "../_action";
 import { useActionData } from "@/lib/hooks/use-action-data";
 import { setSearchParams, useSearchParam } from "@/lib/hooks/use-search-param";
 import { isActionFail } from "@/lib/http/action-result";
@@ -21,10 +28,15 @@ import { splitTag } from "@/lib/gateway/catalog/model-catalog";
 import type { ModelGroupView, ProviderOpt } from "@/types/models";
 import { hiddenFrom, routePool } from "@/lib/gateway/routing/route-pool";
 import { modelRole } from "@/lib/models/model-role";
+import BulkBar from "./bulk-bar";
 import { contextRange, contextWindowOf } from "./deployment-draft";
 import { groupMatches } from "./group-summary";
 import ModelGroupDialog from "./model-group-dialog";
+import { afterBulk, type BulkAction, type BulkRow } from "./model-selection";
+import { ALL_ROUTES, groupRouting, matchesRoute, ROUTE_FILTERS, routedProviders } from "./route-filter";
+import SelectBox from "./select-box";
 import { useGroupSummary } from "./use-group-summary";
+import { useModelSelection } from "./use-model-selection";
 
 const SEARCH_FROM = 6;
 
@@ -33,6 +45,7 @@ type GroupAction = "edit" | "toggle" | "delete";
 export default function GroupsTab() {
   const t = useTranslations("Models");
   const tCatalog = useTranslations("ModelCatalog");
+  const tBulk = useTranslations("ModelBulk");
   const tCommon = useTranslations("Common");
   const showError = useErrorToast();
   const format = useFormatter();
@@ -44,6 +57,7 @@ export default function GroupsTab() {
   const groupParam = useSearchParam("group");
   const [typed, setTyped] = useState<string | null>(null);
   const [sort, setSort] = useState<ColumnSort | null>(null);
+  const [routeFilter, setRouteFilter] = useState<string>(ALL_ROUTES);
   const query = typed ?? groupParam ?? "";
   const formState = useOverlayState();
   const removeState = useOverlayState();
@@ -60,13 +74,16 @@ export default function GroupsTab() {
     setData((current) => ({ ...current, groups: update(current.groups) }));
   }
 
-  if (!data) {
-    return <PageStatus state={page} />;
-  }
-
-  const { groups, providers, canManage, canManageProviders } = data;
+  const groups = data?.groups ?? [];
+  const providers = data?.providers ?? [];
+  const routeOptions = [
+    ...ROUTE_FILTERS.map((option) => ({ id: option, label: tBulk("filter.option", { filter: option }) })),
+    ...routedProviders(groups, providers),
+  ];
+  const shownRoute = routeOptions.some((option) => option.id === routeFilter) ? routeFilter : ALL_ROUTES;
   const rows = groups.map((group) => ({
     group,
+    bulk: { alias: group.alias, state: group.enabled ? "active" : "disabled", routing: groupRouting(group, providers) } satisfies BulkRow,
     text: summarize({
       deployments: group.deployments,
       strategy: group.strategy,
@@ -79,7 +96,9 @@ export default function GroupsTab() {
     }),
   }));
   const searchable = groups.length >= SEARCH_FROM || Boolean(groupParam);
-  const matched = rows.filter((row) => groupMatches(row.group, row.text.summary.targets, searchable ? query : ""));
+  const matched = rows.filter(
+    (row) => matchesRoute(row.group, row.bulk.routing, shownRoute) && groupMatches(row.group, row.text.summary.targets, searchable ? query : ""),
+  );
   const shown = sortByColumn(matched, sort, (row, column) => {
     if (column === "alias") return row.group.alias;
     if (column === "routing") return row.text.summary.endpoints;
@@ -90,6 +109,36 @@ export default function GroupsTab() {
     }
     return null;
   });
+  const visible = shown.map((row) => row.bulk);
+  const selection = useModelSelection(
+    visible,
+    rows.map((row) => row.bulk),
+  );
+
+  if (!data) {
+    return <PageStatus state={page} />;
+  }
+
+  const { canManage, canManageProviders } = data;
+
+  async function runBulk(action: BulkAction, aliases: string[]) {
+    const result =
+      action === "delete"
+        ? await deleteModelGroupsAction({ aliases })
+        : await setModelGroupsEnabledAction({ aliases, enabled: action === "enable" });
+    if (!isActionFail(result)) setGroups((current) => afterBulk(current, action, result));
+    return result;
+  }
+
+  function rowBox(group: ModelGroupView) {
+    return (
+      <SelectBox
+        mark={selection.markOf([group.alias])}
+        label={tBulk("select.one", { alias: group.alias })}
+        onChange={(on) => selection.set([group.alias], on)}
+      />
+    );
+  }
 
   function search(value: string) {
     setTyped(value);
@@ -294,29 +343,48 @@ export default function GroupsTab() {
       ) : (
         <>
           <p className="max-w-3xl text-sm text-muted">{t("intro")}</p>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {searchable ? (
-              <SearchField value={query} onChange={search} aria-label={t("search")} className="w-full max-w-sm">
-                <SearchField.Group>
-                  <SearchField.SearchIcon />
-                  <SearchField.Input placeholder={t("search")} />
-                  <SearchField.ClearButton aria-label={tCommon("close")} />
-                </SearchField.Group>
-              </SearchField>
-            ) : (
-              <p className="text-sm text-muted tabular-nums">{t("count", { count: groups.length })}</p>
-            )}
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex w-full flex-wrap items-end gap-3 sm:w-auto sm:flex-1">
+              {searchable ? (
+                <SearchField value={query} onChange={search} aria-label={t("search")} className="w-full sm:max-w-sm">
+                  <SearchField.Group>
+                    <SearchField.SearchIcon />
+                    <SearchField.Input placeholder={t("search")} />
+                    <SearchField.ClearButton aria-label={tCommon("close")} />
+                  </SearchField.Group>
+                </SearchField>
+              ) : (
+                <p className="self-center text-sm text-muted tabular-nums">{t("count", { count: groups.length })}</p>
+              )}
+              <SearchSelect
+                label={tBulk("filter.label")}
+                items={routeOptions}
+                value={shownRoute}
+                onChange={setRouteFilter}
+                className="w-full sm:w-56"
+              />
+            </div>
             {createButton}
           </div>
+          {canManage ? <BulkBar rows={visible} selection={selection} filtered={visible.length < groups.length} run={runBulk} /> : null}
           {shown.length === 0 ? (
-            <EmptyState icon={Network} title={t("noMatches")} />
+            <EmptyState icon={Network} title={shownRoute === ALL_ROUTES ? t("noMatches") : tBulk("filter.noMatches")} />
           ) : (
             <>
               <RowCards label={t("tab", { tab: "groups" })}>
                 {shown.map((row) => (
                   <RowCard
                     key={row.group.alias}
-                    title={<span className="font-mono">{row.group.alias}</span>}
+                    title={
+                      canManage ? (
+                        <span className="flex items-center gap-3">
+                          {rowBox(row.group)}
+                          <span className="min-w-0 font-mono break-words">{row.group.alias}</span>
+                        </span>
+                      ) : (
+                        <span className="font-mono">{row.group.alias}</span>
+                      )
+                    }
                     description={row.group.vendor || row.group.displayName ? groupDetail(row.group) : undefined}
                     aside={
                       <>
@@ -342,6 +410,11 @@ export default function GroupsTab() {
                     onSortChange={(descriptor) => setSort(columnSort(descriptor, sort))}
                   >
                     <Table.Header>
+                      {canManage ? (
+                        <Table.Column id="select" className="w-12">
+                          <span className="sr-only">{tBulk("select.column")}</span>
+                        </Table.Column>
+                      ) : null}
                       <Table.Column isRowHeader allowsSorting id="alias">
                         {({ sortDirection }) => (
                           <Table.SortableColumnHeader sortDirection={sortDirection}>{t("columns.alias")}</Table.SortableColumnHeader>
@@ -367,6 +440,7 @@ export default function GroupsTab() {
                     <Table.Body>
                       {shown.map((row) => (
                         <Table.Row key={row.group.alias} id={row.group.alias}>
+                          {canManage ? <Table.Cell>{rowBox(row.group)}</Table.Cell> : null}
                           <Table.Cell>
                             <div className="min-w-0 space-y-1">
                               <p className="font-mono text-sm font-medium break-words text-foreground">{row.group.alias}</p>

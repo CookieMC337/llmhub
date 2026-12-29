@@ -23,7 +23,7 @@
     "served": "{count, plural, one {# davon hat noch einen nutzbaren Anbieter.} other {# davon haben noch einen nutzbaren Anbieter.}}",
     "submit": "{count, plural, one {# Modell löschen} other {# Modelle löschen}}"
   },
-  "names": "{names}{rest, plural, =0 {} one { und # weiteres} other { und # weitere}}",
+  "rest": "{count, plural, one {# weiteres} other {# weitere}}",
   "references": {
     "title": "Noch in Verwendung",
     "hint": "Diese Einträge bleiben unverändert und verweisen nach dem Löschen auf ein Modell, das es nicht mehr gibt.",
