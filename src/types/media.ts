@@ -71,6 +71,9 @@ export type MediaCapabilities = {
   maxImages: number | null;
   maxInputCharacters: number | null;
   streaming: boolean;
+  aspectRatios?: string[];
+  frames?: string[];
+  sound?: boolean;
 };
 
 export type MediaModelSpec = {

@@ -2,6 +2,7 @@ import "server-only";
 import { asNumber, asRecord, asString } from "@/lib/gateway/core";
 import { geminiRoot, googlePath, VERTEX_EMBEDDING_MODEL, vertexEmbedContent } from "@/lib/gateway/upstreams/google";
 import { VERTEX_API_VERSION, VERTEX_LIST_VERSION, vertexTarget } from "@/lib/gateway/upstreams/vertex-target";
+import { reportedCapabilityFields } from "@/lib/gateway/upstreams/provider-capabilities";
 import { errorFields } from "@/lib/logging/format";
 import { logger } from "@/lib/logging/logger";
 import { readJsonOr } from "@/lib/utils/json";
@@ -60,7 +61,10 @@ export function geminiModels(json: unknown): DiscoveredPage {
     const id = asString(model?.name).replace(/^models\//, "");
     const methods = Array.isArray(model?.supportedGenerationMethods) ? model.supportedGenerationMethods.map(String) : [];
     if (!model || !id || !methods.some((method) => GEMINI_METHODS.has(method))) continue;
-    models.push(discovered(id, asString(model.displayName), "google", asNumber(model.inputTokenLimit, 0)));
+    models.push({
+      ...discovered(id, asString(model.displayName), "google", asNumber(model.inputTokenLimit, 0)),
+      ...reportedCapabilityFields(model),
+    });
   }
   return { models, next: asString(rec?.nextPageToken) };
 }

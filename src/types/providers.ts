@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { loginJournalEntrySchema, providerConcurrencySchema, signInCredentialSchema, signInTicketSchema } from "@/schemas/providers";
 import type { ActionFail } from "@/types/actions";
 import type { ConnectAccountStatus, ConnectHoldReason, ConnectHostLogging } from "@/types/connect";
+import type { CapabilityEvidence } from "@/types/model-capabilities";
 import type { NewModelMode } from "@/types/model-catalog";
 import type { AutoResetPolicies, ResetCredits, StoredResetView } from "@/types/resets";
 
@@ -523,10 +524,7 @@ export type DiscoveredModel = {
   accessPrograms?: string[];
   variants?: string[];
   generation?: ModelGeneration;
-  inputModalities?: string[];
-  outputModalities?: string[];
-  voices?: string[];
-};
+} & CapabilityEvidence;
 
 export type DiscoveredPage = { models: DiscoveredModel[]; next: string };
 

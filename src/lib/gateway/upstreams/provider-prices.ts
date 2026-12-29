@@ -1,4 +1,5 @@
 import { asNumber, asRecord, asString, asStringArray } from "@/lib/gateway/core";
+import { storedCapabilityFields } from "@/lib/gateway/upstreams/provider-capabilities";
 import type { DiscoveredModel, ModelGeneration, ModelPrice, ProviderModelPrice } from "@/types/providers";
 
 function anyFloat(v: unknown): number {
@@ -59,6 +60,7 @@ export function discoveredOf(v: unknown): DiscoveredModel[] {
       ...(generation ? { generation } : {}),
       ...storedModalities(rec),
       ...voiceList(rec.voices),
+      ...storedCapabilityFields(rec),
     });
   }
   return out;
@@ -93,7 +95,7 @@ export function reportedModalities(raw: unknown): Pick<DiscoveredModel, "inputMo
   return { ...(input ? { inputModalities: input } : {}), ...(output ? { outputModalities: output } : {}) };
 }
 
-const VOICE_LIMIT = 200;
+const VOICE_LIMIT = 1000;
 const VOICE_LENGTH = 80;
 
 function voiceList(value: unknown): Pick<DiscoveredModel, "voices"> {

@@ -9,11 +9,13 @@ import { devinModelsReply } from "@/lib/gateway/upstreams/devin-api";
 import { fetchGeminiModels, fetchVertexModels } from "@/lib/gateway/upstreams/google-models";
 import { museModels } from "@/lib/gateway/upstreams/muse";
 import { OPENROUTER_OUTPUT_MODALITIES, speaksOpenRouter } from "@/lib/gateway/upstreams/openrouter-media";
+import { OPENROUTER_MEDIA_LISTINGS, openRouterMediaModels } from "@/lib/gateway/upstreams/openrouter-models";
+import { reportedCapabilityFields } from "@/lib/gateway/upstreams/provider-capabilities";
 import { isSignInKind, PROVIDER_CATALOG, speaksMuse } from "@/lib/gateway/upstreams/provider-kinds";
 import { CLAUDE_OAUTH_BETAS } from "@/lib/gateway/upstreams/claude";
 import { ANTHROPIC_VERSION_2023, ANTHROPIC_VERSION_HEADER } from "@/lib/gateway/protocols/anthropic-version";
 import { CODEX_CLIENT_VERSION, codexModelFacts } from "@/lib/gateway/upstreams/codex";
-import { asRecord, asString, asStringArray } from "@/lib/gateway/core";
+import { asArray, asRecord, asString, asStringArray } from "@/lib/gateway/core";
 import { providerAuth } from "@/lib/gateway/upstreams/credentials";
 import { GateError } from "@/lib/gateway/errors";
 import { readJsonOr } from "@/lib/utils/json";
@@ -24,6 +26,8 @@ import { logger } from "@/lib/logging/logger";
 import { modelRole } from "@/lib/models/model-role";
 import { money } from "@/lib/utils/money";
 import type { JsonValue } from "@/lib/db/types";
+import type { JsonMap } from "@/types/gateway";
+import type { ModelMedia } from "@/types/model-capabilities";
 import type {
   ProviderSyncRecord,
   DiscoveredDiff,
@@ -37,9 +41,11 @@ import type {
 const ALERT_LIST_LIMIT = 10;
 const PRICE_EPSILON = 1e-9;
 
+type ModelListing = "models" | "embeddings" | (typeof OPENROUTER_MEDIA_LISTINGS)[number]["listing"];
+
 const UNCHANGED: DiscoveredDiff = { added: [], removed: [], repriced: [], changed: false };
 
-function modelsUrl(kind: string, base: string, listing: "models" | "embeddings"): string {
+function modelsUrl(kind: string, base: string, listing: ModelListing): string {
   let b = base.trim().replace(/\/$/, "");
   if (!b) {
     b = (PROVIDER_CATALOG.find((k) => k.kind === kind)?.default_base_url ?? "").replace(/\/$/, "");
@@ -47,7 +53,7 @@ function modelsUrl(kind: string, base: string, listing: "models" | "embeddings")
   if (!b) throw new Error("BASE_URL_REQUIRED");
   if (kind === "codex") return `${b}/models?client_version=${CODEX_CLIENT_VERSION}`;
   if (!b.endsWith("/models")) b += b.endsWith("/v1") ? "/models" : "/v1/models";
-  if (listing === "embeddings") return b.replace(/\/models$/, "/embeddings/models");
+  if (listing !== "models") return b.replace(/\/models$/, `/${listing}/models`);
   return speaksOpenRouter(kind) ? `${b}?output_modalities=${OPENROUTER_OUTPUT_MODALITIES.join(",")}` : b;
 }
 
@@ -99,11 +105,44 @@ async function fetchConnectionModels(row: ProviderSyncRecord, auth: UpstreamAuth
 async function fetchOpenRouterModels(row: ProviderSyncRecord, auth: UpstreamAuth): Promise<DiscoveredModel[]> {
   const listed = await fetchProviderModels(row.kind, row.baseUrl, auth.key, auth.headers);
   const known = new Set(listed.map((model) => model.id));
-  const embeddings = await fetchProviderModels(row.kind, row.baseUrl, auth.key, auth.headers, "embeddings").catch((error: unknown) => {
-    logger.warn("provider.embedding_models_failed", { provider: row.id, kind: row.kind, ...errorFields(error) });
-    return discoveredOf(row.discovered).filter((model) => modelRole([model.id, model.name]) === "embedding");
+  const [embeddings, detailed] = await Promise.all([
+    fetchProviderModels(row.kind, row.baseUrl, auth.key, auth.headers, "embeddings").catch((error: unknown) => {
+      logger.warn("provider.embedding_models_failed", { provider: row.id, kind: row.kind, ...errorFields(error) });
+      return discoveredOf(row.discovered).filter((model) => modelRole([model.id, model.name]) === "embedding");
+    }),
+    withMediaDetails(row, auth, listed),
+  ]);
+  return [...detailed, ...embeddings.filter((model) => !known.has(model.id))];
+}
+
+async function mediaDetails(
+  row: ProviderSyncRecord,
+  auth: UpstreamAuth,
+  listing: ModelListing,
+): Promise<ReadonlyMap<string, ModelMedia | null | undefined>> {
+  try {
+    const { items } = await requestModels(row.kind, row.baseUrl, auth.key, auth.headers, listing);
+    const found = openRouterMediaModels(items);
+    if (found.size) return found;
+    logger.warn("provider.media_models_empty", { provider: row.id, kind: row.kind, listing });
+  } catch (error) {
+    logger.warn("provider.media_models_failed", { provider: row.id, kind: row.kind, listing, ...errorFields(error) });
+  }
+  return new Map(discoveredOf(row.discovered).map((model) => [model.id, model.media]));
+}
+
+async function withMediaDetails(row: ProviderSyncRecord, auth: UpstreamAuth, listed: DiscoveredModel[]): Promise<DiscoveredModel[]> {
+  const offered = OPENROUTER_MEDIA_LISTINGS.filter(({ output }) => listed.some((model) => model.outputModalities?.includes(output)));
+  const details = await Promise.all(
+    offered.map(async ({ output, listing }) => ({ output: output as string, models: await mediaDetails(row, auth, listing) })),
+  );
+  return listed.map((model) => {
+    const media = details
+      .filter(({ output }) => model.outputModalities?.includes(output))
+      .map(({ models }) => models.get(model.id))
+      .find(Boolean);
+    return media ? { ...model, media } : model;
   });
-  return [...listed, ...embeddings.filter((model) => !known.has(model.id))];
 }
 
 function systemOneModel(kind: string, model: Record<string, unknown>, nativeList: boolean): SystemOneModel | null {
@@ -115,13 +154,13 @@ function systemOneModel(kind: string, model: Record<string, unknown>, nativeList
   return { releaseDate, text: outputs.includes("text") };
 }
 
-export async function fetchProviderModels(
+async function requestModels(
   kind: string,
   baseUrl: string,
   apiKey: string,
-  authHeaders: Record<string, string> = {},
-  listing: "models" | "embeddings" = "models",
-): Promise<DiscoveredModel[]> {
+  authHeaders: Record<string, string>,
+  listing: ModelListing,
+): Promise<{ items: JsonMap[]; native: boolean }> {
   const url = modelsUrl(kind, baseUrl, listing);
   const headers: Record<string, string> = { ...authHeaders, Accept: "application/json" };
   if (apiKey) {
@@ -149,15 +188,26 @@ export async function fetchProviderModels(
   }
   const rec = asRecord(json);
   const list = rec && (Array.isArray(rec.data) ? rec.data : rec.models);
-  const data = Array.isArray(list) ? list : [];
+  const items = asArray(list)
+    .map(asRecord)
+    .filter((item) => item !== null);
+  return { items, native: list === rec?.models };
+}
+
+export async function fetchProviderModels(
+  kind: string,
+  baseUrl: string,
+  apiKey: string,
+  authHeaders: Record<string, string> = {},
+  listing: "models" | "embeddings" = "models",
+): Promise<DiscoveredModel[]> {
+  const { items, native } = await requestModels(kind, baseUrl, apiKey, authHeaders, listing);
   const out: DiscoveredModel[] = [];
-  for (const item of data) {
-    const m = asRecord(item);
-    if (!m) continue;
+  for (const m of items) {
     const id = asString(m.id) || asString(m.slug) || asString(m.name);
     if (!id || (kind === "codex" && m.visibility !== undefined && m.visibility !== "list")) continue;
     const pricing = parsePricing(m.pricing);
-    const systemOne = systemOneModel(kind, m, list === rec?.models);
+    const systemOne = systemOneModel(kind, m, native);
     out.push({
       id,
       name: asString(m.display_name) || asString(m.name) || id,
@@ -170,6 +220,7 @@ export async function fetchProviderModels(
       ...(kind === "codex" ? codexModelFacts(m) : {}),
       ...reportedModalities(m),
       ...reportedVoices(m),
+      ...reportedCapabilityFields(m),
     });
   }
   return out;
