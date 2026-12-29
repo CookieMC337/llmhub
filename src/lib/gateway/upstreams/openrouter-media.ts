@@ -10,7 +10,7 @@ const PIXEL_SIZE = /^(\d{2,5})x(\d{2,5})$/;
 const ASPECT_RATIOS = ["1:1", "1:2", "2:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "9:21", "21:9"] as const;
 const IMAGE_QUALITIES: Readonly<Record<string, string>> = { standard: "medium", hd: "high" };
 const OPENAI_ONLY_IMAGE_FIELDS = ["style", "moderation", "input_fidelity", "partial_images", "image", "image[]", "images"] as const;
-const DEFAULT_SPEECH_FORMAT = "mp3";
+const SPEECH_FORMATS = ["mp3", "wav", "opus", "aac", "flac", "pcm"] as const;
 const MOST_IMAGES = 10;
 
 export const OPENROUTER_OUTPUT_MODALITIES = ["text", "decisions", "image", "audio", "speech", "transcription", "video", "rerank"] as const;
@@ -107,10 +107,15 @@ function videoBody(payload: JsonMap): JsonMap {
   return body;
 }
 
-export function openRouterMediaBody(path: string, payload: JsonMap): JsonMap {
+function speechFormat(supported: readonly string[]): string {
+  if (!supported.length) return SPEECH_FORMATS[0];
+  return SPEECH_FORMATS.find((format) => supported.includes(format)) ?? supported[0]!;
+}
+
+export function openRouterMediaBody(path: string, payload: JsonMap, speechFormats: readonly string[] = []): JsonMap {
   if (IMAGE_PATH.test(path)) return imageBody(payload);
   if (VIDEO_PATH.test(path)) return videoBody(payload);
-  if (SPEECH_PATH.test(path) && !payload.response_format) return { ...payload, response_format: DEFAULT_SPEECH_FORMAT };
+  if (SPEECH_PATH.test(path) && !payload.response_format) return { ...payload, response_format: speechFormat(speechFormats) };
   return payload;
 }
 

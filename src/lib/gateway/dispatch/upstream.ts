@@ -355,7 +355,7 @@ export function prepareBody(dep: ResolvedDeployment, path: string, body: JsonMap
   if (speaksKimi(dep.kind) && nativeChatPath(path)) return kimiChatBody(payload, dep.kind);
   if (speaksGoogle(dep.kind)) return googlePayload(dep.kind, path, payload);
   if (dep.kind === "devin" && nativeChatPath(path)) return chatToDevin(payload, dep.facts);
-  if (speaksOpenRouter(dep.kind)) payload = openRouterMediaBody(path, payload);
+  if (speaksOpenRouter(dep.kind)) payload = openRouterMediaBody(path, payload, dep.facts?.media?.formats);
   return nativeChatPath(path) ? withOpenRouterClaudeCache(dep.kind, payload) : payload;
 }
 

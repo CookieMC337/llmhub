@@ -73,6 +73,20 @@ test("OpenRouter speech defaults to mp3 like OpenAI", () => {
   assert.equal("response_format" in prepareBody(deployment("openai"), "/audio/speech", body), false);
 });
 
+test("OpenRouter speech picks a format the model is known to support", () => {
+  const body = { input: "Hallo", voice: "Kore" };
+  const format = (formats: string[], change: JsonMap = {}) => {
+    const dep = { ...deployment("openrouter", "google/gemini-2.5-flash-tts"), facts: { media: { formats } } };
+    return prepareBody(dep, "/audio/speech", { ...body, ...change }).response_format;
+  };
+  assert.equal(format(["pcm", "wav"]), "wav");
+  assert.equal(format(["pcm", "mp3"]), "mp3");
+  assert.equal(format(["pcm"]), "pcm");
+  assert.equal(format(["ulaw"]), "ulaw");
+  assert.equal(format([]), "mp3");
+  assert.equal(format(["pcm", "wav"], { response_format: "mp3" }), "mp3");
+});
+
 test("OpenRouter videos start from the given image", async () => {
   const url = "data:image/png;base64,AAAA";
   const sent = prepareBody(deployment("openrouter", "google/veo-3.1"), "/videos", {
