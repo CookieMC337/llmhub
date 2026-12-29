@@ -50,6 +50,11 @@ async function open(timeouts: { headersMs?: number; idleMs?: number }, req = new
   });
 }
 
+async function assertClosed(before: number, count = 1) {
+  for (let wait = 0; wait < 50 && closed.length < before + count; wait++) await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(closed.length, before + count);
+}
+
 test("a stream that keeps sending runs past the header timeout without a total limit", async () => {
   handler = (_req, res) => {
     res.writeHead(200, { "content-type": "text/event-stream" });
@@ -62,6 +67,7 @@ test("a stream that keeps sending runs past the header timeout without a total l
       }
     }, 100);
   };
+  const before = closed.length;
   await (await open({ headersMs: 10_000, idleMs: 10_000 })).text();
   const started = Date.now();
   const res = await open({ headersMs: 400, idleMs: 2_000 });
@@ -69,6 +75,7 @@ test("a stream that keeps sending runs past the header timeout without a total l
   assert.ok(Date.now() - started >= 600, "the stream outlived the header timeout");
   assert.equal((text.match(/"content":"/g) ?? []).length, 8);
   assert.match(text, /\[DONE\]$/m);
+  await assertClosed(before, 2);
 });
 
 test("a stream that goes silent fails with an upstream timeout and closes the upstream connection", async () => {
@@ -83,17 +90,18 @@ test("a stream that goes silent fails with an upstream timeout and closes the up
   assert.match(new TextDecoder().decode(first.value), /"content":"0"/);
   const { GateError } = await import("@/lib/gateway/errors");
   await assert.rejects(reader.read(), (err: unknown) => err instanceof GateError && err.status === 504 && err.code === "upstream_timeout");
-  for (let wait = 0; wait < 50 && closed.length === before; wait++) await new Promise((resolve) => setTimeout(resolve, 10));
-  assert.equal(closed.length, before + 1);
+  await assertClosed(before);
 });
 
 test("an upstream that never sends headers times out as a gateway timeout", async () => {
   handler = () => {};
+  const before = closed.length;
   const { toGateError } = await import("@/lib/gateway/access/gate");
   const failure = await open({ headersMs: 80, idleMs: 1_000 }).catch((err: unknown) => err);
   const gate = toGateError(failure);
   assert.equal(gate.status, 504);
   assert.equal(gate.code, "upstream_timeout");
+  await assertClosed(before);
 });
 
 test("a client that hangs up still aborts the upstream after the headers arrived", async () => {
@@ -108,6 +116,5 @@ test("a client that hangs up still aborts the upstream after the headers arrived
   await reader.read();
   client.abort();
   await assert.rejects(reader.read());
-  for (let wait = 0; wait < 50 && closed.length === before; wait++) await new Promise((resolve) => setTimeout(resolve, 10));
-  assert.equal(closed.length, before + 1);
+  await assertClosed(before);
 });
