@@ -34,6 +34,7 @@ async function providerChanges(): Promise<Call[]> {
   const connections = await import("@/lib/providers/connections");
   const routing = await import("@/lib/providers/account-routing");
   const { resetCooldown } = await import("@/lib/providers/reset-cooldown");
+  const { loadProviderRemoval } = await import("@/lib/providers/removal-preview");
   const { redeemProviderReset } = await import("@/lib/providers/resets");
   const { importAuthFiles, importSignInFile } = await import("@/lib/providers/auth-import");
   const { importCliProxyAuthFiles, listCliProxyAuthFiles } = await import("@/lib/providers/cliproxy-import");
@@ -44,6 +45,7 @@ async function providerChanges(): Promise<Call[]> {
     ["createProvider", () => connections.createProvider({ name: "", kind: "openai", baseUrl: "", apiKey: "sk-test" })],
     ["updateProvider", () => connections.updateProvider({ id: "p1", name: "", baseUrl: "", apiKey: "", enabled: false })],
     ["deleteProvider", () => connections.deleteProvider("p1")],
+    ["loadProviderRemoval", () => loadProviderRemoval("p1")],
     ["discoverProvider", () => connections.discoverProvider("p1")],
     ["importProviderModels", () => connections.importProviderModels({ id: "p1", models: [] })],
     ["startSignIn", () => connections.startSignIn("codex")],
@@ -88,12 +90,20 @@ async function providerReads(): Promise<Call[]> {
 
 async function modelChanges(): Promise<Call[]> {
   const groups = await import("@/lib/models/groups");
+  const bulk = await import("@/lib/models/bulk-groups");
+  const bulkCatalog = await import("@/lib/models/bulk-catalog");
+  const aliases = ["chat"];
   const group = { alias: "chat", strategy: "", numRetries: 0, overflowGroup: "", fallbackGroups: [] };
   return [
     ["createModelGroup", () => groups.createModelGroup(group)],
     ["updateModelGroup", () => groups.updateModelGroup(group)],
     ["setModelGroupEnabled", () => groups.setModelGroupEnabled({ alias: "chat", enabled: false })],
     ["deleteModelGroup", () => groups.deleteModelGroup("chat")],
+    ["setModelGroupsEnabled", () => bulk.setModelGroupsEnabled({ aliases, enabled: false })],
+    ["deleteModelGroups", () => bulk.deleteModelGroups({ aliases })],
+    ["loadModelReferences", () => bulk.loadModelReferences({ aliases })],
+    ["setCatalogGroupsActive", () => bulkCatalog.setCatalogGroupsActive({ aliases, enabled: true })],
+    ["deleteCatalogGroups", () => bulkCatalog.deleteCatalogGroups({ aliases })],
   ];
 }
 

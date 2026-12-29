@@ -190,6 +190,11 @@ export async function setGroupActive(actor: string, alias: string, active: boole
     return;
   }
   if (!active) return;
+  await activateAlias(actor, alias);
+  await reconcile();
+}
+
+export async function activateAlias(actor: string, alias: string): Promise<void> {
   const rows = await db.orm.public.CatalogEntry.select(...STORED_FIELDS)
     .where({ alias })
     .all();
@@ -228,7 +233,6 @@ export async function setGroupActive(actor: string, alias: string, active: boole
     objectId: alias,
     after: { routes: due.map((row) => ({ provider: row.providerId, model: row.upstreamId })) },
   });
-  await reconcile();
 }
 
 export async function setGroupAutoRoutes(actor: string, alias: string, autoRoutes: boolean | null): Promise<void> {

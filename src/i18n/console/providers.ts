@@ -212,6 +212,7 @@ export function providerMessages(can: Allowed): MessageSelection {
           "shares.peer",
           "shares.peerWaiting",
         ],
+    ...(manage ? { ModelBulk: ["names", "references", "provider"] } : {}),
     ...(manage ? { Security: [...STEP_UP, ...securityErrors("proof")] } : {}),
     Error: manage
       ? errorGroups("providers", "upstream", "signIn", "import", "resets", "connect", "names", "subAdd", "models", "preset")

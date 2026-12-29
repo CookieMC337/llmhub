@@ -86,6 +86,7 @@ export type ProviderOpt = {
   id: string;
   name: string;
   kind: string;
+  enabled: boolean;
   baseUrl: string;
   hasApiKey: boolean;
   internal: boolean;
@@ -145,6 +146,21 @@ export type FeatureModelTest = {
   latencyMs: number;
   status: number;
   error: string;
+};
+
+export type RouteState = "usable" | "paused" | "none";
+
+export type BulkFailure = { alias: string; code: string };
+
+export type BulkResult = { done: string[]; failed: BulkFailure[] };
+
+export type ModelReferences = {
+  presets: string[];
+  features: ModelFeature[];
+  kickoffs: string[];
+  fallbacks: string[];
+  keys: number;
+  knowledgeBases: number;
 };
 
 export type ModelGroupPatch = {

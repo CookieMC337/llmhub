@@ -27,6 +27,7 @@ import { forgetVertexToken, vertexConnection, vertexView } from "@/lib/gateway/u
 import { baseName, newModelMode, vendorOf } from "@/lib/gateway/catalog/model-catalog";
 import { refreshProviderModels } from "@/lib/gateway/upstreams/discovery";
 import { matchingConnection, pruneSupersededLogins, sameSignInAccount } from "@/lib/providers/account-match";
+import { forgetRemovedGroups, removeModelGroups } from "@/lib/models/groups";
 import { providerPresetUsage } from "@/lib/providers/preset-usage";
 import { removeProviderConnection } from "@/lib/providers/provider-removal";
 import { discoveredOf } from "@/lib/gateway/upstreams/provider-prices";
@@ -55,6 +56,7 @@ import {
   usageCeilingSchema,
   vertexTargetSchema,
 } from "@/schemas/providers";
+import { providerRemovalSchema } from "@/schemas/models";
 import type {
   ImportCandidate,
   LimitRefreshOutcome,
@@ -574,16 +576,27 @@ export async function completeSignIn(input: { ticket: string; code: string }): P
   };
 }
 
-export async function deleteProvider(id: string) {
+export async function deleteProvider(id: string, options: { models?: string[] } = {}) {
   const session = await requirePlatformPermission(PERMISSIONS.PROVIDERS_MANAGE);
   if (!id) throw new Error("MISSING_ID");
+  const parsed = providerRemovalSchema.safeParse(options);
+  if (!parsed.success) throw new Error("VALIDATION");
+  const { models } = parsed.data;
+  if (models.length) await requirePlatformPermission(PERMISSIONS.MODELS_MANAGE);
   const existing = await db.orm.public.ProviderConnection.where({ id })
     .select("id")
     .include("connect", (connect) => connect.select("linkId"))
     .first();
   if (!existing) throw new Error("NOT_FOUND");
   if (existing.connect) throw new Error("CONNECT_ACCOUNT");
-  const result = await removeProviderConnection(id);
+  const result = await removeProviderConnection(id, (tx, emptyGroups) =>
+    removeModelGroups(
+      tx,
+      session.user.id,
+      models.filter((alias) => emptyGroups.includes(alias)),
+    ),
+  );
+  if (result.deletedGroups.length) forgetRemovedGroups();
   await writeAudit({
     actor: session.user.id,
     action: "provider.delete",
@@ -593,10 +606,17 @@ export async function deleteProvider(id: string) {
       removedRoutes: result.routes,
       removedGroups: result.removedGroups,
       emptyGroups: result.emptyGroups,
+      deletedGroups: result.deletedGroups,
     }),
   });
   await scheduleCatalogTask({ task: "rebuild" });
-  return { id: result.row.id, removedRoutes: result.routes, removedGroups: result.removedGroups, emptyGroups: result.emptyGroups };
+  return {
+    id: result.row.id,
+    removedRoutes: result.routes,
+    removedGroups: result.removedGroups,
+    emptyGroups: result.emptyGroups,
+    deletedGroups: result.deletedGroups,
+  };
 }
 
 async function currentProviderRecord(id: string, actor: string) {

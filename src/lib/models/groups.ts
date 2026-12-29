@@ -4,7 +4,7 @@ import db, { type Queryable } from "@/lib/db/prisma";
 import { arrays } from "@/lib/db/sql";
 import { requirePlatformPermission } from "@/lib/auth/guards";
 import { hasPerm, PERMISSIONS } from "@/lib/auth/permissions";
-import { writeAudit } from "@/lib/audit";
+import { writeAudit, writeAudits } from "@/lib/audit";
 import { isReservedAlias, modelAlias } from "@/lib/gateway/catalog/model-alias";
 import { extraNameProblem, extraNamesOf, hiddenExtraNamesOf, MAX_EXTRA_NAMES } from "@/lib/gateway/catalog/model-names";
 import { splitVariant, variantAlias, variantsOf } from "@/lib/gateway/catalog/model-variants";
@@ -85,8 +85,8 @@ function priceWindowsOf(windows: PriceWindow[] | undefined) {
   }));
 }
 
-function groupRows() {
-  return db.orm.public.ModelGroup.include("deployments").include("priceWindows", (windows) =>
+function groupRows(q: Queryable = db) {
+  return q.orm.public.ModelGroup.include("deployments").include("priceWindows", (windows) =>
     windows.select("startMinute", "endMinute", "priceInput", "priceOutput").orderBy((window) => window.startMinute.asc()),
   );
 }
@@ -257,7 +257,7 @@ function contextWindowsOf(sources: ContextIndex, providerId: string, models: str
 }
 
 async function listProviders(routes: WindowRoute[]) {
-  const rows = await db.orm.public.ProviderConnection.select("id", "name", "kind", "baseUrl", "apiKey", "internal", "discovered")
+  const rows = await db.orm.public.ProviderConnection.select("id", "name", "kind", "enabled", "baseUrl", "apiKey", "internal", "discovered")
     .orderBy((provider) => provider.name.asc())
     .all();
   const sources = contextIndex(rows, routes);
@@ -265,6 +265,7 @@ async function listProviders(routes: WindowRoute[]) {
     id: row.id,
     name: row.name,
     kind: row.kind,
+    enabled: row.enabled,
     baseUrl: row.baseUrl,
     hasApiKey: Boolean(row.apiKey),
     internal: row.internal,
@@ -801,27 +802,38 @@ export async function setModelGroupEnabled(input: { alias: string; enabled: bool
   return mapGroup(row);
 }
 
+export async function removeModelGroups(tx: Queryable, actor: string, aliases: string[]): Promise<string[]> {
+  if (!aliases.length) return [];
+  const rows = await groupRows(tx)
+    .where((group) => group.alias.in(aliases))
+    .all();
+  const deleted = await tx.orm.public.ModelGroup.where((group) => group.alias.in(aliases))
+    .select("alias")
+    .deleteAll();
+  if (!deleted.length) return [];
+  const gone = new Set(deleted.map((group) => group.alias));
+  await tx.orm.public.MediaPrice.where((price) => price.alias.in([...gone])).deleteAndCount();
+  await writeAudits(
+    rows
+      .filter((row) => gone.has(row.alias))
+      .map((row) => ({ actor, action: "model.delete", objectType: "model", objectId: row.alias, before: groupAudit(row) })),
+    tx,
+  );
+  return aliases.filter((alias) => gone.has(alias));
+}
+
+export function forgetRemovedGroups(): void {
+  forgetModelNames();
+  forgetMediaCatalog();
+  forgetMediaPrices();
+}
+
 export async function deleteModelGroup(alias: string) {
   const session = await requirePlatformPermission(PERMISSIONS.MODELS_MANAGE);
   const id = modelAlias(alias);
   if (!id) throw new Error("MISSING_ID");
-  const row = await findGroup(id);
-  if (!row) throw new Error("NOT_FOUND");
-  await db.transaction(async (tx) => {
-    const deleted = await tx.orm.public.ModelGroup.where({ alias: id }).delete();
-    if (!deleted) throw new Error("NOT_FOUND");
-    await tx.orm.public.MediaPrice.where({ alias: id }).deleteAndCount();
-  });
-
-  forgetModelNames();
-  forgetMediaCatalog();
-  forgetMediaPrices();
-  await writeAudit({
-    actor: session.user.id,
-    action: "model.delete",
-    objectType: "model",
-    objectId: row.alias,
-    before: groupAudit(row),
-  });
-  return { alias: row.alias };
+  const removed = await db.transaction((tx) => removeModelGroups(tx, session.user.id, [id]));
+  if (!removed.length) throw new Error("NOT_FOUND");
+  forgetRemovedGroups();
+  return { alias: id };
 }

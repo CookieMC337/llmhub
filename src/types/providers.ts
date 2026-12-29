@@ -3,6 +3,7 @@ import type { loginJournalEntrySchema, providerConcurrencySchema, signInCredenti
 import type { ActionFail } from "@/types/actions";
 import type { ConnectAccountStatus, ConnectHoldReason, ConnectHostLogging } from "@/types/connect";
 import type { NewModelMode } from "@/types/model-catalog";
+import type { ModelReferences } from "@/types/models";
 import type { AutoResetPolicies, ResetCredits, StoredResetView } from "@/types/resets";
 
 export type ProviderRecord = {
@@ -178,6 +179,13 @@ export type ProviderView = {
 };
 
 export type ProviderPresetUsage = Record<string, string[]>;
+
+export type ProviderRemovalPreview = {
+  removedGroups: string[];
+  emptyGroups: string[];
+  canDeleteModels: boolean;
+  references: ModelReferences | null;
+};
 
 export type ProvidersPage = {
   connected: ProviderView[];
