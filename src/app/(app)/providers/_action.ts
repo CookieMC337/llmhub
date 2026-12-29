@@ -34,6 +34,7 @@ import {
   updateProvider,
 } from "@/lib/providers/connections";
 import { loadKickoffDiagnostics, testWindowKickoff } from "@/lib/providers/window-kickoff";
+import { loadProviderRemoval } from "@/lib/providers/removal-preview";
 import { redeemProviderReset } from "@/lib/providers/resets";
 import {
   deleteConnectLink,
@@ -57,6 +58,10 @@ export async function createProviderAction(...args: Parameters<typeof createProv
 
 export async function updateProviderAction(...args: Parameters<typeof updateProvider>) {
   return runAction(() => updateProvider(...args));
+}
+
+export async function loadProviderRemovalAction(...args: Parameters<typeof loadProviderRemoval>) {
+  return runAction(() => loadProviderRemoval(...args));
 }
 
 export async function deleteProviderAction(...args: Parameters<typeof deleteProvider>) {

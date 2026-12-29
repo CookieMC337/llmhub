@@ -169,6 +169,7 @@ test("console helpers keep the source of each window and summarize estimates", (
       id: "p1",
       name: "Claude Max",
       kind: "claude",
+      enabled: true,
       baseUrl: "",
       hasApiKey: false,
       internal: false,

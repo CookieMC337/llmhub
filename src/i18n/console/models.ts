@@ -6,6 +6,7 @@ import { PROVIDER_BADGES, SECTION_HEADER, errorGroups, type Allowed } from "./sh
 export function modelMessages(can: Allowed): MessageSelection {
   const manage = can(PERMISSIONS.MODELS_MANAGE);
   return {
+    ModelBulk: manage ? ["filter", "select", "action", "confirm", "rest", "references", "result"] : ["filter"],
     Models: manage
       ? true
       : [

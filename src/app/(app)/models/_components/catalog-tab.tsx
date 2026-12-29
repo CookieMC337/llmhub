@@ -12,11 +12,13 @@ import SearchSelect from "@/components/console/search-select";
 import StatCard from "@/components/console/stat-card";
 import { useErrorToast } from "@/components/console/use-error-toast";
 import {
+  deleteCatalogGroupsAction,
   loadCatalogAction,
   refreshCatalogAction,
   setCatalogEntryActiveAction,
   setCatalogGroupActiveAction,
   setCatalogGroupAutoRoutesAction,
+  setCatalogGroupsActiveAction,
 } from "../_action";
 import { useActionData } from "@/lib/hooks/use-action-data";
 import { useClock } from "@/lib/hooks/use-clock";
@@ -25,49 +27,17 @@ import { catalogEntryKey } from "@/lib/gateway/catalog/model-catalog";
 import { MODEL_ROLES } from "@/lib/models/model-role";
 import { useSearchParam } from "@/lib/hooks/use-search-param";
 import type { ActionFail } from "@/types/actions";
-import type { CatalogEntryView, CatalogFamilyView, CatalogGroupView, CatalogView } from "@/types/model-catalog";
+import type { CatalogEntryView, CatalogView } from "@/types/model-catalog";
 import AssignDialog from "./assign-dialog";
-import { ALL_CAPABILITIES, hasCapability, offeredCapabilities } from "./capability-view";
+import { ALL_CAPABILITIES, offeredCapabilities } from "./capability-view";
+import BulkBar from "./bulk-bar";
 import CatalogFamily from "./catalog-family";
+import { ALL_ROLES, ALL_TAGS, FILTERS, STANDARD_TAG, matchesFilter, visibleFamilies, type Filter } from "./catalog-filter";
+import type { BulkAction } from "./model-selection";
+import { useModelSelection } from "./use-model-selection";
 
-const FILTERS = ["all", "active", "fresh", "missing", "disabled"] as const;
 const PAGE_SIZE = 40;
 const HOUR_MS = 3_600_000;
-
-type Filter = (typeof FILTERS)[number];
-
-const STANDARD_TAG = "standard";
-const ALL_TAGS = "all";
-const ALL_ROLES = "all";
-
-function matchesFilter(group: CatalogGroupView, filter: Filter): boolean {
-  if (filter === "all") return true;
-  if (filter === "fresh") return group.state !== "missing" && group.entries.some((entry) => entry.status === "new");
-  return group.state === filter;
-}
-
-function matchesTag(group: CatalogGroupView, tag: string): boolean {
-  if (tag === ALL_TAGS) return true;
-  return tag === STANDARD_TAG ? !group.tag : group.tag === tag;
-}
-
-function matchesQuery(family: CatalogFamilyView, group: CatalogGroupView, query: string): boolean {
-  if (!query) return true;
-  return [family.family, family.role, group.alias, group.vendor, group.displayName]
-    .concat(group.entries.flatMap((entry) => [entry.upstreamId, entry.providerName]))
-    .some((value) => value.toLowerCase().includes(query));
-}
-
-function visibleFamilies(families: CatalogFamilyView[], filter: Filter, tag: string, role: string, capability: string, query: string) {
-  return families.flatMap((family) => {
-    if (role !== ALL_ROLES && family.role !== role) return [];
-    const variants = family.variants.filter(
-      (group) =>
-        matchesFilter(group, filter) && matchesTag(group, tag) && hasCapability(group, capability) && matchesQuery(family, group, query),
-    );
-    return variants.length ? [{ ...family, variants }] : [];
-  });
-}
 
 export default function CatalogTab() {
   const t = useTranslations("ModelCatalog");
@@ -125,20 +95,33 @@ export default function CatalogTab() {
     assignState.open();
   }
 
+  const families = view?.families ?? [];
+  const needle = query.trim().toLowerCase();
+  const roles = MODEL_ROLES.filter((option) => families.some((family) => family.role === option));
+  const shownRole = roles.some((option) => option === role) ? role : ALL_ROLES;
+  const capabilities = offeredCapabilities(families);
+  const shownCapability = capabilities.some((option) => option === capability) ? capability : ALL_CAPABILITIES;
+  const visible = visibleFamilies(families, filter, tag, shownRole, shownCapability, needle);
+  const shown = visible.slice(0, limit);
+  const aliases = families.flatMap((family) => family.variants);
+  const visibleAliases = visible.flatMap((family) => family.variants);
+  const selection = useModelSelection(visibleAliases, aliases);
+
   if (!view) {
     return <PageStatus state={page} stats={3} layout="panels" />;
   }
 
+  async function runBulk(action: BulkAction, targets: string[]) {
+    const result =
+      action === "delete"
+        ? await deleteCatalogGroupsAction({ aliases: targets })
+        : await setCatalogGroupsActiveAction({ aliases: targets, enabled: action === "enable" });
+    if (!isActionFail(result)) setView(result.view);
+    return result;
+  }
+
   const state = view.state;
   const hours = view.refreshMs / HOUR_MS;
-  const needle = query.trim().toLowerCase();
-  const roles = MODEL_ROLES.filter((option) => view.families.some((family) => family.role === option));
-  const shownRole = roles.some((option) => option === role) ? role : ALL_ROLES;
-  const capabilities = offeredCapabilities(view.families);
-  const shownCapability = capabilities.some((option) => option === capability) ? capability : ALL_CAPABILITIES;
-  const visible = visibleFamilies(view.families, filter, tag, shownRole, shownCapability, needle);
-  const shown = visible.slice(0, limit);
-  const aliases = view.families.flatMap((family) => family.variants);
   const activeCount = aliases.filter((group) => group.state === "active").length;
   const freshCount = aliases.filter((group) => matchesFilter(group, "fresh")).length;
   const handlers = {
@@ -153,6 +136,7 @@ export default function CatalogTab() {
         setCatalogEntryActiveAction({ providerId: entry.providerId, upstreamId: entry.upstreamId, active }),
       ),
     onAssign: openAssign,
+    selection,
   };
   const refreshButton = view.canManage ? (
     <Button isPending={refreshing} onPress={refresh}>
@@ -326,6 +310,15 @@ export default function CatalogTab() {
               />
             ) : null}
           </div>
+          {view.canManage ? (
+            <BulkBar
+              rows={visibleAliases}
+              selection={selection}
+              filtered={visibleAliases.length < aliases.length}
+              shown={shown.flatMap((family) => family.variants.map((group) => group.alias))}
+              run={runBulk}
+            />
+          ) : null}
           {shown.length === 0 ? (
             <EmptyState icon={BookOpen} title={t("noResults")} />
           ) : (

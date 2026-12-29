@@ -1,0 +1,55 @@
+{
+  "filter": {
+    "label": "Provider",
+    "option": "{filter, select, none {Without a provider} paused {Only paused providers} other {All models}}",
+    "noMatches": "No model matches the search and filter."
+  },
+  "select": {
+    "all": "{filtered, select, true {{count, plural, one {Select the filtered model} other {Select all # filtered}}} other {{count, plural, one {Select the model} other {Select all #}}}}",
+    "one": "Select {alias}",
+    "family": "Select {family} with {count, plural, one {# model} other {# models}}",
+    "column": "Selection",
+    "count": "{count, plural, =0 {No visible model selected} one {# model selected} other {# models selected}}",
+    "hidden": "{count, plural, one {# more selected model is hidden by the search or filter. Actions leave it alone.} other {# more selected models are hidden by the search or filter. Actions leave them alone.}}",
+    "below": "{count, plural, one {# of them is further down the list and not shown yet.} other {# of them are further down the list and not shown yet.}}",
+    "limit": "One action can cover at most {max, number} models. Narrow the list with the search or filter.",
+    "clear": "Clear selection",
+    "region": "Actions for selected models"
+  },
+  "action": "{action, select, enable {Enable} disable {Disable} other {Delete}} ({count, number})",
+  "confirm": {
+    "title": "{count, plural, one {Delete # model?} other {Delete # models?}}",
+    "hint": "{count, plural, one {Clients can no longer call this model. Disable it instead to keep its settings.} other {Clients can no longer call these models. Disable them instead to keep their settings.}}",
+    "served": "{count, plural, one {# of them still has a usable provider.} other {# of them still have a usable provider.}}",
+    "submit": "{count, plural, one {Delete # model} other {Delete # models}}"
+  },
+  "rest": "{count, plural, one {# more} other {# more}}",
+  "references": {
+    "title": "Still in use",
+    "hint": "These entries stay unchanged and point to a model that no longer exists after the deletion.",
+    "checking": "Checking where the models are used.",
+    "failed": "Could not check whether model presets or defaults still use the models.",
+    "none": "Not used in model presets, API keys, fallbacks, or as a default.",
+    "presets": "{count, plural, one {Model preset: {names}} other {# model presets: {names}}}",
+    "features": "Default model for: {names}",
+    "feature": "{feature, select, mcp_builder {MCP builder} catalog {Model catalog (Jev)} cache {Semantic cache} knowledge {Knowledge bases} pii {PII detection} other {{feature}}}",
+    "kickoffs": "Kickoff model for limit windows: {names}",
+    "fallbacks": "{count, plural, one {Fallback or overflow of: {names}} other {Fallback or overflow of # models: {names}}}",
+    "keys": "{count, plural, one {Allowed on # API key} other {Allowed on # API keys}}",
+    "knowledgeBases": "{count, plural, one {Set in # knowledge base} other {Set in # knowledge bases}}"
+  },
+  "result": {
+    "done": "{action, select, enable {{count, plural, one {# model enabled} other {# models enabled}}} disable {{count, plural, one {# model disabled} other {# models disabled}}} other {{count, plural, one {# model deleted} other {# models deleted}}}}",
+    "failedTitle": "{action, select, enable {{count, plural, one {# model was not enabled} other {# models were not enabled}}} disable {{count, plural, one {# model was not disabled} other {# models were not disabled}}} other {{count, plural, one {# model was not deleted} other {# models were not deleted}}}}",
+    "gone": "No longer existed.",
+    "dismiss": "Dismiss message"
+  },
+  "provider": {
+    "removed": "{count, plural, one {# model without its own settings is deleted too: {names}} other {# models without their own settings are deleted too: {names}}}",
+    "delete": "{count, plural, one {Also delete # model that has no provider left afterwards} other {Also delete # models that have no provider left afterwards}}",
+    "left": "{count, plural, one {# model has no provider left afterwards: {names}} other {# models have no provider left afterwards: {names}}}",
+    "failed": "Could not check which models have no provider left afterwards.",
+    "deletedToast": "{count, plural, one {Disconnected and # model deleted} other {Disconnected and # models deleted}}",
+    "leftToast": "{count, plural, one {# model has no provider left.} other {# models have no provider left.}} Find them under Models, Routing, with the filter \"Without a provider\"."
+  }
+}

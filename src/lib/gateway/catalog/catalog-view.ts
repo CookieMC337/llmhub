@@ -7,6 +7,7 @@ import { catalogStatus, splitTag, trustedKind } from "@/lib/gateway/catalog/mode
 import { discoveredOf } from "@/lib/gateway/upstreams/provider-prices";
 import { modelCapabilities, modelDetails, reportedCapabilities } from "@/lib/models/capabilities";
 import { modelRole } from "@/lib/models/model-role";
+import { routeState } from "@/lib/models/route-state";
 import { catalogRouting, getEnterprise } from "@/lib/settings/enterprise";
 import type {
   CatalogEntryView,
@@ -98,6 +99,7 @@ export async function loadCatalogView(): Promise<Omit<CatalogView, "canManage" |
     db.orm.public.CatalogEntry.select(...STORED_FIELDS).all(),
     db.orm.public.ProviderConnection.select("id", "name", "kind", "discovered").all(),
     db.orm.public.ModelGroup.select("alias", "enabled", "vendor", "displayName", "autoRoutes")
+      .include("deployments", (deployments) => deployments.select("id").include("provider", (provider) => provider.select("enabled")))
       .orderBy((group) => group.alias.asc())
       .all(),
     getCatalogState(),
@@ -112,6 +114,7 @@ export async function loadCatalogView(): Promise<Omit<CatalogView, "canManage" |
       vendor: group.vendor,
       displayName: group.displayName,
       state: group.enabled ? "active" : "disabled",
+      routing: routeState(group.deployments.map((deployment) => deployment.provider?.enabled !== false)),
       autoRoutes: group.autoRoutes,
       entries: [],
     });
@@ -125,6 +128,7 @@ export async function loadCatalogView(): Promise<Omit<CatalogView, "canManage" |
       vendor: "",
       displayName: "",
       state: "missing" as const,
+      routing: "none" as const,
       autoRoutes: null,
       entries: [],
     };

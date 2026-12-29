@@ -24,7 +24,7 @@
   "search": "Modelle suchen",
   "filter": {
     "label": "Anzeigen",
-    "option": "{filter, select, active {Aktiv} fresh {Mit neuen Anbietern} missing {Nicht angelegt} disabled {Ausgeschaltet} other {Alle Modelle}}"
+    "option": "{filter, select, active {Aktiv} fresh {Mit neuen Anbietern} missing {Nicht angelegt} disabled {Ausgeschaltet} unrouted {Ohne Anbieter} other {Alle Modelle}}"
   },
   "groupState": "{state, select, active {Aktiv} disabled {Aus} other {Nicht angelegt}}",
   "groupToggle": "{alias} für alle Keys ein- oder ausschalten",

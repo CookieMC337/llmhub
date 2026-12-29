@@ -33,6 +33,7 @@ export const NAMESPACES = [
   "Markups",
   "Mcp",
   "McpAccess",
+  "ModelBulk",
   "ModelCatalog",
   "ModelTemplates",
   "Models",

@@ -24,7 +24,7 @@
   "search": "Search models",
   "filter": {
     "label": "Show",
-    "option": "{filter, select, active {Active} fresh {With new providers} missing {Not created} disabled {Turned off} other {All models}}"
+    "option": "{filter, select, active {Active} fresh {With new providers} missing {Not created} disabled {Turned off} unrouted {Without a provider} other {All models}}"
   },
   "groupState": "{state, select, active {Active} disabled {Off} other {Not created}}",
   "groupToggle": "Turn {alias} on or off for every key",

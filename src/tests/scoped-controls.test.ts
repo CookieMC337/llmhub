@@ -30,6 +30,14 @@ test("report actions require both spend visibility and budget management", async
   await checkControls("/companies", ["tenancy:read", "spend:read-all", "budgets:manage"], [...view, ...actions], []);
 });
 
+test("bulk model actions need the models permission and the disconnect dialog only its own texts", async () => {
+  const actions = ["ModelBulk.select.all", "ModelBulk.confirm.title", "ModelBulk.references.presets", "ModelBulk.result.failedTitle"];
+  await checkControls("/models", ["models:read"], ["ModelBulk.filter.option"], actions);
+  await checkControls("/models", ["models:read", "models:manage"], ["ModelBulk.filter.option", ...actions], ["ModelBulk.provider"]);
+  await checkControls("/providers", ["providers:read"], [], ["ModelBulk"]);
+  await checkControls("/providers", ["providers:read", "providers:manage"], ["ModelBulk.provider.delete"], ["ModelBulk.select"]);
+});
+
 test("MCP connection and installation screens keep shared labels without the server editor", async () => {
   const view = ["Mcp.form.authName", "Mcp.form.testOk", "Mcp.form.credentialModeOption", "Mcp.server.connection.readOnly", "Mcp.form.tools"];
   const editor = [

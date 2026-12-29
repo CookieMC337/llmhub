@@ -7,6 +7,7 @@ import ConfirmDialog from "@/components/console/confirm-dialog";
 import type { ProviderPresetUsage, ProviderView } from "@/types/providers";
 import { deleteProviderAction } from "../_action";
 import { useProviderMutation } from "./use-provider-mutation";
+import { useRemovalModels } from "./use-removal-models";
 
 export function useProviderRowActions({
   presets,
@@ -19,10 +20,12 @@ export function useProviderRowActions({
 }) {
   const t = useTranslations("Providers");
   const tCommon = useTranslations("Common");
+  const tBulk = useTranslations("ModelBulk");
   const format = useFormatter();
   const mutation = useProviderMutation();
   const [target, setTarget] = useState<ProviderView | null>(null);
   const confirmState = useOverlayState();
+  const removal = useRemovalModels();
 
   function setEnabled(row: ProviderView, enabled: boolean) {
     mutation.setEnabled(row.id, enabled, onReplace);
@@ -30,6 +33,7 @@ export function useProviderRowActions({
 
   function askDisconnect(row: ProviderView) {
     setTarget(row);
+    void removal.load(row.id);
     confirmState.open();
   }
 
@@ -37,10 +41,13 @@ export function useProviderRowActions({
     if (!target) return;
     mutation.run(
       target.id,
-      () => deleteProviderAction(target.id),
-      ({ id }) => {
+      () => deleteProviderAction(target.id, { models: removal.models }),
+      ({ id, emptyGroups, deletedGroups }) => {
         onRemove(id);
-        toast(t("toasts.saved", { mode: "deleted" }), { variant: "success" });
+        toast(deletedGroups.length ? tBulk("provider.deletedToast", { count: deletedGroups.length }) : t("toasts.saved", { mode: "deleted" }), {
+          variant: "success",
+          description: emptyGroups.length ? tBulk("provider.leftToast", { count: emptyGroups.length }) : undefined,
+        });
       },
     );
   }
@@ -60,6 +67,7 @@ export function useProviderRowActions({
       confirmLabel={t("menu.disconnect")}
       cancelLabel={tCommon("cancel")}
       onConfirm={disconnect}
+      body={removal.body()}
     />
   ) : null;
 

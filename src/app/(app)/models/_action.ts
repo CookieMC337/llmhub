@@ -1,6 +1,8 @@
 "use server";
 
 import { runAction } from "@/lib/http/action-result";
+import { deleteCatalogGroups, setCatalogGroupsActive } from "@/lib/models/bulk-catalog";
+import { deleteModelGroups, loadModelReferences, setModelGroupsEnabled } from "@/lib/models/bulk-groups";
 import {
   assignCatalogEntry,
   loadCatalog,
@@ -30,6 +32,26 @@ export async function setModelGroupEnabledAction(...args: Parameters<typeof setM
 
 export async function deleteModelGroupAction(...args: Parameters<typeof deleteModelGroup>) {
   return runAction(() => deleteModelGroup(...args));
+}
+
+export async function loadModelReferencesAction(...args: Parameters<typeof loadModelReferences>) {
+  return runAction(() => loadModelReferences(...args));
+}
+
+export async function setModelGroupsEnabledAction(...args: Parameters<typeof setModelGroupsEnabled>) {
+  return runAction(() => setModelGroupsEnabled(...args));
+}
+
+export async function deleteModelGroupsAction(...args: Parameters<typeof deleteModelGroups>) {
+  return runAction(() => deleteModelGroups(...args));
+}
+
+export async function setCatalogGroupsActiveAction(...args: Parameters<typeof setCatalogGroupsActive>) {
+  return runAction(() => setCatalogGroupsActive(...args));
+}
+
+export async function deleteCatalogGroupsAction(...args: Parameters<typeof deleteCatalogGroups>) {
+  return runAction(() => deleteCatalogGroups(...args));
 }
 
 export async function loadCatalogAction(...args: Parameters<typeof loadCatalog>) {

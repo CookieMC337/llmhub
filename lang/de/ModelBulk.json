@@ -1,0 +1,55 @@
+{
+  "filter": {
+    "label": "Anbieter",
+    "option": "{filter, select, none {Ohne Anbieter} paused {Nur pausierte Anbieter} other {Alle Modelle}}",
+    "noMatches": "Kein Modell passt zu Suche und Filter."
+  },
+  "select": {
+    "all": "{filtered, select, true {{count, plural, one {Das gefilterte Modell auswählen} other {Alle # gefilterten auswählen}}} other {{count, plural, one {Das Modell auswählen} other {Alle # auswählen}}}}",
+    "one": "{alias} auswählen",
+    "family": "{family} mit {count, plural, one {# Modell} other {# Modellen}} auswählen",
+    "column": "Auswahl",
+    "count": "{count, plural, =0 {Kein sichtbares Modell ausgewählt} one {# Modell ausgewählt} other {# Modelle ausgewählt}}",
+    "hidden": "{count, plural, one {# weiteres ausgewähltes Modell ist durch Suche oder Filter ausgeblendet. Aktionen lassen es unberührt.} other {# weitere ausgewählte Modelle sind durch Suche oder Filter ausgeblendet. Aktionen lassen sie unberührt.}}",
+    "below": "{count, plural, one {# davon steht weiter unten in der Liste und ist noch nicht eingeblendet.} other {# davon stehen weiter unten in der Liste und sind noch nicht eingeblendet.}}",
+    "limit": "Pro Aktion sind höchstens {max, number} Modelle möglich. Grenze die Liste mit Suche oder Filter ein.",
+    "clear": "Auswahl aufheben",
+    "region": "Aktionen für ausgewählte Modelle"
+  },
+  "action": "{action, select, enable {Aktivieren} disable {Deaktivieren} other {Löschen}} ({count, number})",
+  "confirm": {
+    "title": "{count, plural, one {# Modell löschen?} other {# Modelle löschen?}}",
+    "hint": "{count, plural, one {Clients können dieses Modell dann nicht mehr aufrufen. Deaktiviere es stattdessen, um die Einstellungen zu behalten.} other {Clients können diese Modelle dann nicht mehr aufrufen. Deaktiviere sie stattdessen, um die Einstellungen zu behalten.}}",
+    "served": "{count, plural, one {# davon hat noch einen nutzbaren Anbieter.} other {# davon haben noch einen nutzbaren Anbieter.}}",
+    "submit": "{count, plural, one {# Modell löschen} other {# Modelle löschen}}"
+  },
+  "rest": "{count, plural, one {# weiteres} other {# weitere}}",
+  "references": {
+    "title": "Noch in Verwendung",
+    "hint": "Diese Einträge bleiben unverändert und verweisen nach dem Löschen auf ein Modell, das es nicht mehr gibt.",
+    "checking": "Es wird geprüft, wo die Modelle verwendet werden.",
+    "failed": "Es konnte nicht geprüft werden, ob die Modelle noch in Modellvorlagen oder als Standard verwendet werden.",
+    "none": "Nicht in Modellvorlagen, API-Keys, Fallbacks oder als Standard verwendet.",
+    "presets": "{count, plural, one {Modellvorlage: {names}} other {# Modellvorlagen: {names}}}",
+    "features": "Standardmodell für: {names}",
+    "feature": "{feature, select, mcp_builder {MCP-Baukasten} catalog {Modellkatalog (Jev)} cache {Semantischer Cache} knowledge {Wissensbasen} pii {PII-Erkennung} other {{feature}}}",
+    "kickoffs": "Startmodell für Limit-Fenster: {names}",
+    "fallbacks": "{count, plural, one {Fallback oder Überlauf von: {names}} other {Fallback oder Überlauf von # Modellen: {names}}}",
+    "keys": "{count, plural, one {In # API-Key freigegeben} other {In # API-Keys freigegeben}}",
+    "knowledgeBases": "{count, plural, one {In # Wissensbasis eingestellt} other {In # Wissensbasen eingestellt}}"
+  },
+  "result": {
+    "done": "{action, select, enable {{count, plural, one {# Modell aktiviert} other {# Modelle aktiviert}}} disable {{count, plural, one {# Modell deaktiviert} other {# Modelle deaktiviert}}} other {{count, plural, one {# Modell gelöscht} other {# Modelle gelöscht}}}}",
+    "failedTitle": "{action, select, enable {{count, plural, one {# Modell wurde nicht aktiviert} other {# Modelle wurden nicht aktiviert}}} disable {{count, plural, one {# Modell wurde nicht deaktiviert} other {# Modelle wurden nicht deaktiviert}}} other {{count, plural, one {# Modell wurde nicht gelöscht} other {# Modelle wurden nicht gelöscht}}}}",
+    "gone": "Gab es schon nicht mehr.",
+    "dismiss": "Meldung schließen"
+  },
+  "provider": {
+    "removed": "{count, plural, one {# Modell ohne eigene Einstellungen wird mitgelöscht: {names}} other {# Modelle ohne eigene Einstellungen werden mitgelöscht: {names}}}",
+    "delete": "{count, plural, one {Auch # Modell löschen, das danach keinen Anbieter mehr hat} other {Auch # Modelle löschen, die danach keinen Anbieter mehr haben}}",
+    "left": "{count, plural, one {# Modell hat danach keinen Anbieter mehr: {names}} other {# Modelle haben danach keinen Anbieter mehr: {names}}}",
+    "failed": "Es konnte nicht geprüft werden, welche Modelle danach keinen Anbieter mehr haben.",
+    "deletedToast": "{count, plural, one {Getrennt und # Modell gelöscht} other {Getrennt und # Modelle gelöscht}}",
+    "leftToast": "{count, plural, one {# Modell hat keinen Anbieter mehr.} other {# Modelle haben keinen Anbieter mehr.}} Du findest sie unter Modelle im Routing mit dem Filter „Ohne Anbieter“."
+  }
+}

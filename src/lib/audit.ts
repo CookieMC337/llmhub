@@ -1,6 +1,6 @@
 import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
-import db from "@/lib/db/prisma";
+import db, { type Queryable } from "@/lib/db/prisma";
 import type { AuditSource } from "@/types/audit";
 
 const auditSource = new AsyncLocalStorage<AuditSource>();
@@ -16,21 +16,32 @@ export function withAuditSource(after: unknown, source: AuditSource | undefined)
   return { value: after, via: source };
 }
 
-export async function writeAudit(input: {
+type AuditEntry = {
   actor: string;
   action: string;
   objectType: string;
   objectId: string;
   before?: unknown;
   after?: unknown;
-}): Promise<void> {
+};
+
+function auditRow(input: AuditEntry) {
   const after = withAuditSource(input.after, auditSource.getStore());
-  await db.orm.public.GatewayAuditLog.create({
+  return {
     actor: input.actor,
     action: input.action,
     objectType: input.objectType,
     objectId: input.objectId,
     beforeJson: input.before === undefined ? "" : JSON.stringify(input.before),
     afterJson: after === undefined ? "" : JSON.stringify(after),
-  });
+  };
+}
+
+export async function writeAudit(input: AuditEntry): Promise<void> {
+  await db.orm.public.GatewayAuditLog.create(auditRow(input));
+}
+
+export async function writeAudits(entries: readonly AuditEntry[], q: Queryable = db): Promise<void> {
+  if (!entries.length) return;
+  await q.orm.public.GatewayAuditLog.createAndCount(entries.map(auditRow));
 }

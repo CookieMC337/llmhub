@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { ALL_ROLES, ALL_TAGS, visibleFamilies } from "@/app/(app)/models/_components/catalog-filter";
+import { selectionView, targetsOf } from "@/app/(app)/models/_components/model-selection";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "bun:test";
@@ -237,6 +239,7 @@ function group(capabilities: ModelCapabilities, change: Partial<CatalogGroupView
     vendor: "",
     displayName: "",
     state: "active",
+    routing: "usable",
     autoRoutes: null,
     capabilities,
     details: null,
@@ -302,4 +305,22 @@ test("badges and details read well in both languages", () => {
   assert.equal(text.includes("Größen"), false);
   assert.match(render("en", createElement(CapabilityDetails, { details: { ...details, source: "registry" } })), /built-in list/);
   assert.equal(render("en", createElement(CapabilityDetails, { details: null })), "");
+});
+
+test("a bulk action only reaches models that match the capability filter", () => {
+  const reported: ModelCapabilities[] = [
+    { reported: ["speech"], guessed: [] },
+    { reported: ["text"], guessed: [] },
+  ];
+  const variants = [group(reported[0]!, { alias: "speaker" }), group(reported[1]!, { alias: "writer", routing: "none" })];
+  const families = [{ ...family("chat", reported[0]!), variants }];
+  const chosen = (capability: string, filter: "all" | "unrouted" = "all") => {
+    const visible = visibleFamilies(families, filter, ALL_TAGS, ALL_ROLES, capability, "").flatMap((item) => item.variants);
+    const view = selectionView(new Set(["speaker", "writer"]), visible, variants);
+    return [targetsOf("delete", view.chosen).map((row) => row.alias), view.hidden];
+  };
+  assert.deepEqual(chosen("speech"), [["speaker"], 1]);
+  assert.deepEqual(chosen(ALL_CAPABILITIES, "unrouted"), [["writer"], 1]);
+  assert.deepEqual(chosen("speech", "unrouted"), [[], 2]);
+  assert.deepEqual(chosen(ALL_CAPABILITIES), [["speaker", "writer"], 0]);
 });
