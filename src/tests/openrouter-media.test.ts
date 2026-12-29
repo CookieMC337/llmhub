@@ -36,7 +36,8 @@ test("OpenRouter image bodies carry a shape every model understands", () => {
   assert.equal("size" in sent({ size: "auto" }), false);
   assert.deepEqual([sent({ resolution: "1K" }).size, sent({ resolution: "1K" }).aspect_ratio], ["1024x1536", undefined]);
   assert.equal(sent({}, "openai/gpt-image-2").size, "1024x1536");
-  assert.throws(() => sent({ n: 3 }), { code: "unsupported_parameter" });
+  assert.deepEqual([sent({ n: 3 }).n, sent({ n: "3" }).n, sent({ n: null }).n], [3, 3, undefined]);
+  for (const n of [0, 11, 1.5, "many"]) assert.throws(() => sent({ n }), { code: "invalid_request" });
   assert.deepEqual(prepareBody(deployment("openai_compat"), "/images/generations", body), { ...body, model: "bytedance-seed/seedream-4.5" });
 });
 

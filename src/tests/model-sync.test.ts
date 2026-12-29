@@ -270,7 +270,7 @@ test("fetchProviderModels maps OpenRouter pricing and sends attribution headers"
   const { fetchProviderModels } = await load();
   respondWith(() => modelsResponse(["openai/gpt-x"], { "openai/gpt-x": "0.000002" }));
   const models = await fetchProviderModels("openrouter", "https://openrouter.ai/api/v1", "sk-or");
-  assert.equal(calls[0].url, "https://openrouter.ai/api/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video");
+  assert.equal(calls[0].url, "https://openrouter.ai/api/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video,rerank");
   const headers = calls[0].init?.headers as Record<string, string>;
   assert.equal(headers.Authorization, "Bearer sk-or");
   assert.equal(headers["X-Title"], "LLM Hub");
@@ -745,7 +745,7 @@ test("provider discovery in the console runs the shared refresh as the signed-in
   assert.deepEqual(
     calls.map((call) => call.url),
     [
-      "https://openrouter.ai/api/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video",
+      "https://openrouter.ai/api/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video,rerank",
       "https://openrouter.ai/api/v1/embeddings/models",
     ],
   );
@@ -846,7 +846,7 @@ test("a provider task fetches only that provider and keeps the regular refresh s
   assert.deepEqual(
     calls.map((call) => call.url),
     [
-      "https://second.example.test/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video",
+      "https://second.example.test/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video,rerank",
       "https://second.example.test/v1/embeddings/models",
     ],
   );
@@ -1066,7 +1066,7 @@ test("OpenRouter discovery adds the models of its separate embeddings list", asy
   assert.deepEqual(
     calls.map((call) => call.url),
     [
-      "https://openrouter.ai/api/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video",
+      "https://openrouter.ai/api/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video,rerank",
       "https://openrouter.ai/api/v1/embeddings/models",
     ],
   );
@@ -1089,7 +1089,7 @@ test("OpenRouter discovery keeps known embedding models when only the embeddings
     url.endsWith("/embeddings/models") ? new Response("{}", { status: 502 }) : modelsResponse(["openai/gpt-4o", "liquid/d1.2"]),
   );
   const { provider, diff } = await refreshProviderModels(row, "worker");
-  assert.equal(calls[0].url, "https://eu.openrouter.ai/api/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video");
+  assert.equal(calls[0].url, "https://eu.openrouter.ai/api/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video,rerank");
   assert.equal(calls[1].url, "https://eu.openrouter.ai/api/v1/embeddings/models");
   assert.deepEqual(
     (provider.discovered as DiscoveredModel[]).map((item) => item.id),

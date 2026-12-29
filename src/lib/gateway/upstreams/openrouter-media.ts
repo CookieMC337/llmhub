@@ -9,10 +9,11 @@ const VIDEO_PATH = /^\/(?:v1\/)?videos$/;
 const PIXEL_SIZE = /^(\d{2,5})x(\d{2,5})$/;
 const ASPECT_RATIOS = ["1:1", "1:2", "2:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "9:21", "21:9"] as const;
 const IMAGE_QUALITIES: Readonly<Record<string, string>> = { standard: "medium", hd: "high" };
-const OPENAI_ONLY_IMAGE_FIELDS = ["n", "style", "moderation", "input_fidelity", "partial_images", "image", "image[]", "images"] as const;
+const OPENAI_ONLY_IMAGE_FIELDS = ["style", "moderation", "input_fidelity", "partial_images", "image", "image[]", "images"] as const;
 const DEFAULT_SPEECH_FORMAT = "mp3";
+const MOST_IMAGES = 10;
 
-export const OPENROUTER_OUTPUT_MODALITIES = ["text", "decisions", "image", "audio", "speech", "transcription", "video"] as const;
+export const OPENROUTER_OUTPUT_MODALITIES = ["text", "decisions", "image", "audio", "speech", "transcription", "video", "rerank"] as const;
 
 export function speaksOpenRouter(kind: string): boolean {
   return OPENROUTER_KINDS.has(kind);
@@ -68,14 +69,20 @@ function imageShape(payload: JsonMap): JsonMap {
   return { size: undefined, aspect_ratio: closestRatio(Number(pixels[1]), Number(pixels[2])) };
 }
 
-function imageBody(payload: JsonMap): JsonMap {
-  if (payload.n !== undefined && payload.n !== null && Number(payload.n) !== 1) {
-    throw new GateError(400, "unsupported_parameter", "OpenRouter creates one image per request", { param: "n" });
+function imageCount(value: unknown): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  const count = Number(value);
+  if (!Number.isInteger(count) || count < 1 || count > MOST_IMAGES) {
+    throw new GateError(400, "invalid_request", `n must be a whole number from 1 to ${MOST_IMAGES}`, { param: "n" });
   }
+  return count === 1 ? undefined : count;
+}
+
+function imageBody(payload: JsonMap): JsonMap {
   if (payload.mask !== undefined && payload.mask !== null) {
     throw new GateError(400, "unsupported_parameter", "OpenRouter accepts no image mask", { param: "mask" });
   }
-  const body: JsonMap = { ...payload, ...imageShape(payload) };
+  const body: JsonMap = { ...payload, ...imageShape(payload), n: imageCount(payload.n) };
   const references = sourceImages(payload);
   if (references.length && body.input_references === undefined) body.input_references = references;
   const quality = IMAGE_QUALITIES[asString(payload.quality)];

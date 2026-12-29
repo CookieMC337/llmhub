@@ -37,6 +37,7 @@ export function modelRole(names: readonly string[], outputs: readonly string[] =
     const hit = SPECIALTY.find((item) => item.pattern.test(folded));
     if (hit) return hit.role;
   }
+  if (outputs.length === 1 && outputs[0] === "rerank") return "rerank";
   return answersMedia(outputs) ? "media" : "chat";
 }
 

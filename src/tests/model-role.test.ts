@@ -73,6 +73,7 @@ test("a picker keeps the saved alias and hides models of another kind", () => {
 test("reported outputs decide the role of models whose name says nothing", () => {
   assert.equal(modelRole(["tbc/mischief-2"], ["video"]), "media");
   assert.equal(modelRole(["inworld/aria"], ["speech"]), "media");
+  assert.equal(modelRole(["acme/sorter"], ["rerank"]), "rerank");
   assert.equal(modelRole(["google/gemini-nano-banana-3"], ["image", "text"]), "chat");
   assert.equal(modelRole(["openai/gpt-x"], []), "chat");
   assert.equal(modelRole(["google/veo-3.1-fast"]), "media");
