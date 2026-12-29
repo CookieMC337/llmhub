@@ -5,6 +5,7 @@ import { CATALOG_REFRESH_MS, getCatalogState, jevErrorOutdated } from "@/lib/gat
 import { jevRoute } from "@/lib/gateway/catalog/jev";
 import { catalogStatus, splitTag, trustedKind } from "@/lib/gateway/catalog/model-catalog";
 import { discoveredOf } from "@/lib/gateway/upstreams/provider-prices";
+import { modelCapabilities, modelDetails, reportedCapabilities } from "@/lib/models/capabilities";
 import { modelRole } from "@/lib/models/model-role";
 import { catalogRouting, getEnterprise } from "@/lib/settings/enterprise";
 import type {
@@ -16,6 +17,7 @@ import type {
   CatalogView,
   JevSettings,
 } from "@/types/model-catalog";
+import type { DiscoveredModel } from "@/types/providers";
 
 const STATE_ORDER = { active: 0, disabled: 1, missing: 2 } as const;
 
@@ -34,17 +36,29 @@ function entryView(row: StoredRow, provider: { name: string; kind: string }): Ca
   };
 }
 
-function outputsOf(providers: { id: string; discovered: unknown }[]): (entry: CatalogEntryView) => string[] {
+type GroupDraft = Omit<CatalogGroupView, "capabilities" | "details">;
+type ModelLookup = (entry: CatalogEntryView) => DiscoveredModel | undefined;
+
+function modelLookup(providers: { id: string; discovered: unknown }[]): ModelLookup {
   const byProvider = new Map(
-    providers.map((provider) => [
-      provider.id,
-      new Map(discoveredOf(provider.discovered).map((model) => [model.id, model.outputModalities ?? []])),
-    ]),
+    providers.map((provider) => [provider.id, new Map(discoveredOf(provider.discovered).map((model) => [model.id, model]))]),
   );
-  return (entry) => byProvider.get(entry.providerId)?.get(entry.upstreamId) ?? [];
+  return (entry) => byProvider.get(entry.providerId)?.get(entry.upstreamId);
 }
 
-function familiesOf(groups: CatalogGroupView[], outputs: (entry: CatalogEntryView) => string[]): CatalogFamilyView[] {
+function withCapabilities(group: GroupDraft, lookup: ModelLookup): CatalogGroupView {
+  const active = group.entries.filter((entry) => entry.status === "active");
+  const serving = active.length ? active : group.entries;
+  const models = serving.flatMap((entry) => lookup(entry) ?? []);
+  const names = [...serving.map((entry) => entry.upstreamId), group.alias, group.displayName];
+  return {
+    ...group,
+    capabilities: modelCapabilities(models.map(reportedCapabilities), names),
+    details: modelDetails(models, names),
+  };
+}
+
+function familiesOf(groups: CatalogGroupView[], lookup: ModelLookup): CatalogFamilyView[] {
   const byFamily = new Map<string, CatalogGroupView[]>();
   for (const group of groups) {
     const family = splitTag(group.alias).base;
@@ -63,7 +77,7 @@ function familiesOf(groups: CatalogGroupView[], outputs: (entry: CatalogEntryVie
           family,
           ...variants.map((variant) => variant.displayName),
         ],
-        variants.flatMap((variant) => variant.entries.flatMap(outputs)),
+        variants.flatMap((variant) => variant.entries.flatMap((entry) => lookup(entry)?.outputModalities ?? [])),
       ),
       variants,
     };
@@ -90,7 +104,7 @@ export async function loadCatalogView(): Promise<Omit<CatalogView, "canManage" |
     getEnterprise(),
   ]);
   const byId = new Map(providers.map((provider) => [provider.id, provider]));
-  const views = new Map<string, CatalogGroupView>();
+  const views = new Map<string, GroupDraft>();
   for (const group of groups) {
     views.set(group.alias, {
       alias: group.alias,
@@ -130,8 +144,12 @@ export async function loadCatalogView(): Promise<Omit<CatalogView, "canManage" |
         a.upstreamId.localeCompare(b.upstreamId),
     );
   }
+  const lookup = modelLookup(providers);
   return {
-    families: familiesOf(list, outputsOf(providers)),
+    families: familiesOf(
+      list.map((view) => withCapabilities(view, lookup)),
+      lookup,
+    ),
     tags: [...new Set(list.map((view) => view.tag).filter(Boolean))].sort(),
     state: await withCurrentJev(state, enterprise.catalog_jev),
     refreshMs: CATALOG_REFRESH_MS,

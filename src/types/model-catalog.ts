@@ -1,4 +1,5 @@
 import type { ModelRole } from "@/lib/models/model-role";
+import type { ModelCapabilities, ModelDetails } from "@/types/model-capabilities";
 
 export type CatalogSource = "route" | "manual" | "rule" | "jev" | "";
 
@@ -126,6 +127,8 @@ export type CatalogGroupView = {
   displayName: string;
   state: CatalogGroupState;
   autoRoutes: boolean | null;
+  capabilities: ModelCapabilities;
+  details: ModelDetails | null;
   entries: CatalogEntryView[];
 };
 

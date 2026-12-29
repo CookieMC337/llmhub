@@ -270,7 +270,10 @@ test("fetchProviderModels maps OpenRouter pricing and sends attribution headers"
   const { fetchProviderModels } = await load();
   respondWith(() => modelsResponse(["openai/gpt-x"], { "openai/gpt-x": "0.000002" }));
   const models = await fetchProviderModels("openrouter", "https://openrouter.ai/api/v1", "sk-or");
-  assert.equal(calls[0].url, "https://openrouter.ai/api/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video,rerank");
+  assert.equal(
+    calls[0].url,
+    "https://openrouter.ai/api/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video,rerank",
+  );
   const headers = calls[0].init?.headers as Record<string, string>;
   assert.equal(headers.Authorization, "Bearer sk-or");
   assert.equal(headers["X-Title"], "LLM Hub");
@@ -1089,13 +1092,80 @@ test("OpenRouter discovery keeps known embedding models when only the embeddings
     url.endsWith("/embeddings/models") ? new Response("{}", { status: 502 }) : modelsResponse(["openai/gpt-4o", "liquid/d1.2"]),
   );
   const { provider, diff } = await refreshProviderModels(row, "worker");
-  assert.equal(calls[0].url, "https://eu.openrouter.ai/api/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video,rerank");
+  assert.equal(
+    calls[0].url,
+    "https://eu.openrouter.ai/api/v1/models?output_modalities=text,decisions,image,audio,speech,transcription,video,rerank",
+  );
   assert.equal(calls[1].url, "https://eu.openrouter.ai/api/v1/embeddings/models");
   assert.deepEqual(
     (provider.discovered as DiscoveredModel[]).map((item) => item.id),
     ["openai/gpt-4o", "liquid/d1.2", "openai/text-embedding-3-small"],
   );
   assert.deepEqual(diff.removed, ["openai/gpt-old"]);
+});
+
+const LISTED_MEDIA = {
+  "": [
+    { id: "acme/chat", architecture: { input_modalities: ["text"], output_modalities: ["text"] }, supported_parameters: ["tools"] },
+    { id: "acme/speaker", architecture: { input_modalities: ["text"], output_modalities: ["speech"] }, supported_voices: ["Kore"] },
+    { id: "acme/motion", architecture: { input_modalities: ["text"], output_modalities: ["video"] } },
+  ],
+  "/audio/speech": [
+    { id: "acme/speaker", output_modalities: [{ type: "speech", supported_parameters: { response_format: { values: ["pcm", "wav"] } } }] },
+  ],
+  "/videos": [{ id: "acme/motion", supported_durations: [4, 8] }],
+  "/embeddings": [],
+} as Record<string, unknown[]>;
+
+function answerMedia(failing: string[] = []) {
+  respondWith((url) => {
+    const listing = new URL(url).pathname.replace(/^\/api\/v1/, "").replace(/\/models$/, "");
+    if (failing.includes(listing)) return new Response("{}", { status: 502 });
+    return Response.json({ data: LISTED_MEDIA[listing] });
+  });
+}
+
+test("OpenRouter discovery stores capabilities, asks only for media lists it needs, and settles after one change", async () => {
+  const { refreshProviderModels } = await load();
+  answerMedia();
+  const { provider, diff } = await refreshProviderModels(seedProvider([]), "worker");
+  assert.equal(diff.changed, true);
+  assert.deepEqual(calls.map((call) => new URL(call.url).pathname).sort(), [
+    "/api/v1/audio/speech/models",
+    "/api/v1/embeddings/models",
+    "/api/v1/models",
+    "/api/v1/videos/models",
+  ]);
+  assert.ok(calls.every((call) => (call.init!.headers as Record<string, string>).Authorization === "Bearer sk-test"));
+  const [chat, speaker, motion] = provider.discovered as DiscoveredModel[];
+  assert.deepEqual([chat!.parameters, chat!.media], [["tools"], undefined]);
+  assert.deepEqual([speaker!.voices, speaker!.media], [["Kore"], { formats: ["pcm", "wav"] }]);
+  assert.deepEqual(motion!.media, { durations: [4, 8] });
+  assert.equal((await refreshProviderModels(provider, "worker")).diff.changed, false);
+});
+
+test("a failing media list keeps the import and the details known before", async () => {
+  const { refreshProviderModels } = await load();
+  const known = { outputModalities: ["speech"], media: { formats: ["wav"] } };
+  answerMedia(["/audio/speech", "/videos"]);
+  const { provider } = await refreshProviderModels(seedProvider([model("acme/speaker", known)]), "worker");
+  const [chat, speaker, motion] = provider.discovered as DiscoveredModel[];
+  assert.equal(chat!.id, "acme/chat");
+  assert.deepEqual(speaker!.media, { formats: ["wav"] });
+  assert.deepEqual([motion!.id, motion!.media], ["acme/motion", undefined]);
+});
+
+test("the catalog shows reported capabilities per model and updates rows stored without them", async () => {
+  const { refreshCatalog } = await import("@/lib/gateway/catalog/catalog-sync");
+  const { loadCatalogView } = await import("@/lib/gateway/catalog/catalog-view");
+  seedProvider([model("acme/chat"), model("acme/speaker"), model("acme/motion")], { name: "OpenRouter" });
+  answerMedia();
+  await refreshCatalog({ actor: "worker", force: true });
+  const families = Object.fromEntries((await loadCatalogView()).families.map((item) => [item.family, item.variants[0]!]));
+  assert.deepEqual(families.chat!.capabilities, { reported: ["text", "tools"], guessed: [] });
+  assert.deepEqual(families.speaker!.capabilities, { reported: ["speech"], guessed: [] });
+  assert.deepEqual([families.speaker!.details?.voices, families.speaker!.details?.media.formats], [["Kore"], ["pcm", "wav"]]);
+  assert.deepEqual(families.motion!.details?.media.durations, [4, 8]);
 });
 
 test("the catalog lists embedding models and labels each model family with its role", async () => {

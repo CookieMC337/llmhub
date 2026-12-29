@@ -27,6 +27,7 @@ import { useSearchParam } from "@/lib/hooks/use-search-param";
 import type { ActionFail } from "@/types/actions";
 import type { CatalogEntryView, CatalogFamilyView, CatalogGroupView, CatalogView } from "@/types/model-catalog";
 import AssignDialog from "./assign-dialog";
+import { ALL_CAPABILITIES, hasCapability, offeredCapabilities } from "./capability-view";
 import CatalogFamily from "./catalog-family";
 
 const FILTERS = ["all", "active", "fresh", "missing", "disabled"] as const;
@@ -57,11 +58,12 @@ function matchesQuery(family: CatalogFamilyView, group: CatalogGroupView, query:
     .some((value) => value.toLowerCase().includes(query));
 }
 
-function visibleFamilies(families: CatalogFamilyView[], filter: Filter, tag: string, role: string, query: string) {
+function visibleFamilies(families: CatalogFamilyView[], filter: Filter, tag: string, role: string, capability: string, query: string) {
   return families.flatMap((family) => {
     if (role !== ALL_ROLES && family.role !== role) return [];
     const variants = family.variants.filter(
-      (group) => matchesFilter(group, filter) && matchesTag(group, tag) && matchesQuery(family, group, query),
+      (group) =>
+        matchesFilter(group, filter) && matchesTag(group, tag) && hasCapability(group, capability) && matchesQuery(family, group, query),
     );
     return variants.length ? [{ ...family, variants }] : [];
   });
@@ -83,6 +85,7 @@ export default function CatalogTab() {
     setSeenRole(requestedRole);
     if (requestedRole && MODEL_ROLES.some((option) => option === requestedRole)) setRole(requestedRole);
   }
+  const [capability, setCapability] = useState<string>(ALL_CAPABILITIES);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [busy, setBusy] = useState<string | null>(null);
   const [assigning, setAssigning] = useState<{ entry: CatalogEntryView; alias: string } | null>(null);
@@ -131,7 +134,9 @@ export default function CatalogTab() {
   const needle = query.trim().toLowerCase();
   const roles = MODEL_ROLES.filter((option) => view.families.some((family) => family.role === option));
   const shownRole = roles.some((option) => option === role) ? role : ALL_ROLES;
-  const visible = visibleFamilies(view.families, filter, tag, shownRole, needle);
+  const capabilities = offeredCapabilities(view.families);
+  const shownCapability = capabilities.some((option) => option === capability) ? capability : ALL_CAPABILITIES;
+  const visible = visibleFamilies(view.families, filter, tag, shownRole, shownCapability, needle);
   const shown = visible.slice(0, limit);
   const aliases = view.families.flatMap((family) => family.variants);
   const activeCount = aliases.filter((group) => group.state === "active").length;
@@ -278,6 +283,21 @@ export default function CatalogTab() {
               }}
               className="w-full sm:w-56"
             />
+            {capabilities.length > 1 ? (
+              <SearchSelect
+                label={t("capabilities.filter")}
+                items={[ALL_CAPABILITIES, ...capabilities].map((option) => ({
+                  id: option,
+                  label: t("capabilities.option", { capability: option }),
+                }))}
+                value={shownCapability}
+                onChange={(key) => {
+                  setCapability(key);
+                  setLimit(PAGE_SIZE);
+                }}
+                className="w-full sm:w-56"
+              />
+            ) : null}
             {view.tags.length ? (
               <SearchSelect
                 label={t("tagFilter")}

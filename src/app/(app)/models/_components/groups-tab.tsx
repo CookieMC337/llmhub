@@ -21,6 +21,8 @@ import { splitTag } from "@/lib/gateway/catalog/model-catalog";
 import type { ModelGroupView, ProviderOpt } from "@/types/models";
 import { hiddenFrom, routePool } from "@/lib/gateway/routing/route-pool";
 import { modelRole } from "@/lib/models/model-role";
+import CapabilityBadges from "./capability-badges";
+import { routedCapabilities } from "./capability-view";
 import { contextRange, contextWindowOf } from "./deployment-draft";
 import { groupMatches } from "./group-summary";
 import ModelGroupDialog from "./model-group-dialog";
@@ -199,6 +201,12 @@ export default function GroupsTab() {
     return <p className="text-xs break-words text-muted">{t("alsoKnownAs", { names: extraNamesList(group) })}</p>;
   }
 
+  function capabilityDetail(group: ModelGroupView) {
+    const capabilities = routedCapabilities(group, providers);
+    if (!capabilities || !(capabilities.reported.length || capabilities.guessed.length)) return [];
+    return [{ label: tCatalog("capabilities.title"), value: <CapabilityBadges capabilities={capabilities} />, wide: true }];
+  }
+
   function statusChip(group: ModelGroupView) {
     return (
       <Chip size="sm" variant="soft" color={group.enabled ? "success" : "default"} className="whitespace-nowrap">
@@ -326,6 +334,7 @@ export default function GroupsTab() {
                     }
                     chips={groupChips(row.group)}
                     details={[
+                      ...capabilityDetail(row.group),
                       ...(row.group.extraNames.length ? [{ label: t("fields.extraNames"), value: extraNamesList(row.group), wide: true }] : []),
                       { label: t("columns.routing"), value: routing(row), wide: true },
                       { label: t("columns.context"), value: contextLabel(row.group), wide: true },
@@ -375,6 +384,7 @@ export default function GroupsTab() {
                               ) : null}
                               {extraNamesLine(row.group)}
                               {groupChips(row.group) ? <div className="flex flex-wrap gap-1">{groupChips(row.group)}</div> : null}
+                              <CapabilityBadges capabilities={routedCapabilities(row.group, providers)} />
                             </div>
                           </Table.Cell>
                           <Table.Cell>

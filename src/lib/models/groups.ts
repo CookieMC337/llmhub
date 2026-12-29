@@ -27,6 +27,8 @@ import {
   validPrice,
   windowValid,
 } from "@/lib/gateway/billing/price-schedule";
+import { reportedCapabilities } from "@/lib/models/capabilities";
+import type { CapabilityFlags } from "@/types/model-capabilities";
 import type { ContextWindowView, DeploymentInput, ModelVariant, PriceWindow } from "@/types/models";
 import type { ContextIndex, WindowRoute } from "@/types/routing";
 import type { Permission } from "@/types/auth";
@@ -256,6 +258,11 @@ function contextWindowsOf(sources: ContextIndex, providerId: string, models: str
   return windows;
 }
 
+function routedCapabilities(discovered: unknown, routed: string[]): Record<string, CapabilityFlags> {
+  const models = new Map(discoveredOf(discovered).map((model) => [model.id, model]));
+  return Object.fromEntries([...new Set(routed)].map((id) => [id, reportedCapabilities(models.get(id) ?? {})]));
+}
+
 async function listProviders(routes: WindowRoute[]) {
   const rows = await db.orm.public.ProviderConnection.select("id", "name", "kind", "baseUrl", "apiKey", "internal", "discovered")
     .orderBy((provider) => provider.name.asc())
@@ -278,6 +285,10 @@ async function listProviders(routes: WindowRoute[]) {
       ...discoveredOf(row.discovered).map((model) => model.id),
       ...routes.flatMap((route) => (route.providerId === row.id ? [route.model] : [])),
     ]),
+    capabilities: routedCapabilities(
+      row.discovered,
+      routes.flatMap((route) => (route.providerId === row.id ? [route.model] : [])),
+    ),
   }));
 }
 

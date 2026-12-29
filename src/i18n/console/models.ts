@@ -66,6 +66,7 @@ export function modelMessages(can: Allowed): MessageSelection {
           "roleFilter",
           "roleOption",
           "autoRoutesMode",
+          "capabilities",
         ],
     ModelTemplates: manage
       ? true

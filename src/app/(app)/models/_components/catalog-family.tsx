@@ -12,6 +12,9 @@ import { isSignInKind } from "@/lib/gateway/upstreams/provider-kinds";
 import { catalogEntryKey } from "@/lib/gateway/catalog/model-catalog";
 import { setSearchParams } from "@/lib/hooks/use-search-param";
 import type { CatalogEntryView, CatalogFamilyView, CatalogGroupView } from "@/types/model-catalog";
+import CapabilityBadges from "./capability-badges";
+import CapabilityDetails from "./capability-details";
+import { roleNeedsChip } from "./capability-view";
 
 type Handlers = {
   canManage: boolean;
@@ -113,6 +116,7 @@ function VariantBody({ group, handlers, inset = false }: { group: CatalogGroupVi
 
   return (
     <div className="space-y-4">
+      <CapabilityDetails details={group.details} />
       {group.state === "missing" ? null : (
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SearchSelect
@@ -255,7 +259,7 @@ export default function CatalogFamily({ family, handlers }: { family: CatalogFam
 
   return (
     <Disclosure id={family.family}>
-      <div className="flex flex-wrap items-center gap-3 py-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
         <Disclosure.Heading className="min-w-0 flex-1">
           <Disclosure.Trigger className="flex w-full min-w-0 items-center gap-3 text-left">
             <Disclosure.Indicator />
@@ -267,11 +271,11 @@ export default function CatalogFamily({ family, handlers }: { family: CatalogFam
                     {family.vendor}
                   </Chip>
                 ) : null}
-                {family.role === "chat" ? null : (
+                {roleNeedsChip(family) ? (
                   <Chip size="sm" variant="soft">
                     {t("role", { role: family.role })}
                   </Chip>
-                )}
+                ) : null}
                 {tagged.map((variant) => (
                   <Chip key={variant.alias} size="sm" variant="soft" color="warning">
                     {t("tag", { tag: variant.tag })}
@@ -288,6 +292,7 @@ export default function CatalogFamily({ family, handlers }: { family: CatalogFam
           </Disclosure.Trigger>
         </Disclosure.Heading>
         {standard ? <GroupSwitch group={standard} handlers={handlers} /> : null}
+        <CapabilityBadges capabilities={family.variants[0]!.capabilities} className="w-full ps-7" />
       </div>
       <Disclosure.Content>
         <Disclosure.Body className="space-y-4 pb-4">
@@ -304,6 +309,7 @@ export default function CatalogFamily({ family, handlers }: { family: CatalogFam
                   </div>
                   <GroupSwitch group={variant} handlers={handlers} />
                 </div>
+                <CapabilityBadges capabilities={variant.capabilities} />
                 <VariantBody group={variant} handlers={handlers} inset />
               </Card.Content>
             </Card>

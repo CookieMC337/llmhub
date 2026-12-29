@@ -61,5 +61,21 @@
   "role": "{role, select, chat {Chat} embedding {Embedding} rerank {Reranking} ocr {OCR} media {Medien} moderation {Moderation} redaction {Schwärzung} other {{role}}}",
   "roleFilter": "Typ",
   "roleOption": "{role, select, all {Alle Typen} chat {Chat} embedding {Embedding} rerank {Reranking} ocr {OCR} media {Medien} moderation {Moderation} redaction {Schwärzung} other {{role}}}",
-  "autoRoutesMode": "{mode, select, inherit {Standard ({value, select, true {an} other {aus}})} on {An} other {Aus}}"
+  "autoRoutesMode": "{mode, select, inherit {Standard ({value, select, true {an} other {aus}})} on {An} other {Aus}}",
+  "capabilities": {
+    "title": "Fähigkeiten",
+    "filter": "Fähigkeit",
+    "name": "{capability, select, text {Text} vision {Bilder sehen} tools {Werkzeuge} reasoning {Nachdenken} image {Bilder erzeugen} video {Videos erzeugen} speech {Sprachausgabe} audio {Audio erzeugen} transcription {Transkription} embedding {Embedding} rerank {Reranking} decisions {Entscheidungen} other {{capability}}}",
+    "option": "{capability, select, all {Alle Fähigkeiten} text {Text} vision {Bilder sehen} tools {Werkzeuge} reasoning {Nachdenken} image {Bilder erzeugen} video {Videos erzeugen} speech {Sprachausgabe} audio {Audio erzeugen} transcription {Transkription} embedding {Embedding} rerank {Reranking} decisions {Entscheidungen} other {{capability}}}",
+    "guessed": "Nach dem Namen vermutet: {list}",
+    "registry": "Der Anbieter macht hier keine Angaben. Die Werte stammen aus der eingebauten Liste des Hubs zu diesem Modellnamen.",
+    "fact": "{fact, select, inputs {Eingaben} voices {Stimmen} speed {Tempo} formats {Formate} durations {Dauer} frames {Mit Bild starten} sound {Ton} resolutions {Auflösungen} aspectRatios {Seitenverhältnisse} sizes {Größen} qualities {Qualität} maxImages {Bilder je Anfrage} maxReferences {Vorlagenbilder, höchstens} other {{fact}}}",
+    "input": "{input, select, text {Text} image {Bild} file {Datei} audio {Audio} video {Video} other {{input}}}",
+    "frame": "{frame, select, first_frame {Startbild} last_frame {Endbild} other {{frame}}}",
+    "sound": "{sound, select, true {Mit Ton möglich} other {Ohne Ton}}",
+    "speedRange": "{min, number}- bis {max, number}-fach",
+    "durationRange": "{min, number} bis {max, number} Sekunden",
+    "durations": "{list} Sekunden",
+    "more": "{count, plural, one {# weitere} other {# weitere}}"
+  }
 }

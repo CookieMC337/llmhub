@@ -61,5 +61,21 @@
   "role": "{role, select, chat {Chat} embedding {Embedding} rerank {Rerank} ocr {OCR} media {Media} moderation {Moderation} redaction {Redaction} other {{role}}}",
   "roleFilter": "Type",
   "roleOption": "{role, select, all {All types} chat {Chat} embedding {Embedding} rerank {Rerank} ocr {OCR} media {Media} moderation {Moderation} redaction {Redaction} other {{role}}}",
-  "autoRoutesMode": "{mode, select, inherit {Default ({value, select, true {on} other {off}})} on {On} other {Off}}"
+  "autoRoutesMode": "{mode, select, inherit {Default ({value, select, true {on} other {off}})} on {On} other {Off}}",
+  "capabilities": {
+    "title": "Capabilities",
+    "filter": "Capability",
+    "name": "{capability, select, text {Text} vision {Sees images} tools {Tools} reasoning {Reasoning} image {Creates images} video {Creates videos} speech {Speech} audio {Creates audio} transcription {Transcription} embedding {Embedding} rerank {Rerank} decisions {Decisions} other {{capability}}}",
+    "option": "{capability, select, all {All capabilities} text {Text} vision {Sees images} tools {Tools} reasoning {Reasoning} image {Creates images} video {Creates videos} speech {Speech} audio {Creates audio} transcription {Transcription} embedding {Embedding} rerank {Rerank} decisions {Decisions} other {{capability}}}",
+    "guessed": "Guessed from the name: {list}",
+    "registry": "The provider reports nothing here. These values come from the hub's built-in list for this model name.",
+    "fact": "{fact, select, inputs {Inputs} voices {Voices} speed {Speed} formats {Formats} durations {Duration} frames {Start from an image} sound {Sound} resolutions {Resolutions} aspectRatios {Aspect ratios} sizes {Sizes} qualities {Quality} maxImages {Images per request} maxReferences {Reference images, at most} other {{fact}}}",
+    "input": "{input, select, text {Text} image {Image} file {File} audio {Audio} video {Video} other {{input}}}",
+    "frame": "{frame, select, first_frame {First frame} last_frame {Last frame} other {{frame}}}",
+    "sound": "{sound, select, true {Can add sound} other {Without sound}}",
+    "speedRange": "{min, number} to {max, number} times",
+    "durationRange": "{min, number} to {max, number} seconds",
+    "durations": "{list} seconds",
+    "more": "{count, plural, one {# more} other {# more}}"
+  }
 }
