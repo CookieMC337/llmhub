@@ -1,6 +1,7 @@
 import type { PriceWindowRates } from "@/types/billing";
 import type { ConnectAccountRef } from "@/types/connect";
 import type { JsonMap } from "@/types/gateway";
+import type { CapabilityEvidence } from "@/types/model-capabilities";
 import type { AssignmentRow, ModelGeneration, SystemOneModel } from "@/types/providers";
 
 export type RoutePool = "api" | "subscription" | "internal";
@@ -89,7 +90,7 @@ export type ModelFacts = {
   generation?: ModelGeneration;
   contextLength?: number;
   contextSource?: ContextSource;
-};
+} & Omit<CapabilityEvidence, "features">;
 
 export type WindowProvider = { id: string; name: string; kind: string; discovered: unknown };
 

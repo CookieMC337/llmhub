@@ -8,6 +8,7 @@ import { attachModelFacts, systemOneFacts } from "@/lib/gateway/routing/model-fa
 import { modeSupport } from "@/lib/gateway/dispatch/service-mode";
 import { extraNamesOf, hiddenExtraNamesOf } from "@/lib/gateway/catalog/model-names";
 import { variantsOf } from "@/lib/gateway/catalog/model-variants";
+import { publicCapabilities } from "@/lib/models/capabilities";
 import { money } from "@/lib/utils/money";
 import type { CostRates, PriceSchedule } from "@/types/billing";
 import type { ModelPricing, ModelVariantRoute, PublicModel, TokenPricing } from "@/types/models";
@@ -22,6 +23,14 @@ function variantPools(variants: unknown, routes: PooledFactTarget[]): ModelVaria
       pools: POOLS.filter((pool) => routes.some((route) => route.pool === pool && modeSupport(route, variant) !== "none")),
     }))
     .filter((route) => route.pools.length);
+}
+
+function poolCapabilities(routes: PooledFactTarget[]): PublicModel["capabilities"] {
+  const known = POOLS.flatMap((pool) => {
+    const found = publicCapabilities(routes.filter((route) => route.pool === pool).flatMap((route) => route.facts ?? []));
+    return found ? [[pool, found] as const] : [];
+  });
+  return known.length ? Object.fromEntries(known) : undefined;
 }
 
 function perToken(per1k: number): string {
@@ -120,9 +129,11 @@ export async function pricedModels(at: Date, aliases?: string[]): Promise<Public
       .filter((route) => route.pool === "api")
       .map(systemOneFacts)
       .find(Boolean);
+    const capabilities = poolCapabilities(targets[index] ?? []);
     return {
       alias: group.alias,
       ...(systemOne ? { systemOne } : {}),
+      ...(capabilities ? { capabilities } : {}),
       vendor: group.vendor,
       displayName: group.displayName,
       tags: [splitTag(group.alias).tag].filter(Boolean),

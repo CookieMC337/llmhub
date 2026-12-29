@@ -1,3 +1,4 @@
+import type { CapabilityFlags, PublicCapabilities } from "@/types/model-capabilities";
 import type { ModelChoice } from "@/lib/models/model-role";
 import type { DiscoveredModel } from "@/types/providers";
 import type { PublicPool, RoutePool } from "@/types/routing";
@@ -91,6 +92,7 @@ export type ProviderOpt = {
   internal: boolean;
   discovered?: DiscoveredPrice[];
   contextWindows?: Record<string, ContextWindowView>;
+  capabilities?: Record<string, CapabilityFlags>;
 };
 
 export type TokenPricing = {
@@ -114,6 +116,7 @@ export type PublicModel = {
   tags: string[];
   pricing: ModelPricing | null;
   subscriptionPricing?: ModelPricing | null;
+  capabilities?: Partial<Record<PublicPool, PublicCapabilities>>;
   pools: RoutePool[];
   variants: ModelVariantRoute[];
   extraNames: string[];

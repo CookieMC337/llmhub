@@ -190,7 +190,8 @@ const GATEWAY_PATHS: OpenApiPath[] = [
   {
     method: "GET",
     path: "/api/v1/models",
-    summary: "List models (output_modalities=image,audio,video lists only media models; media models add architecture and media fields)",
+    summary:
+      "List models (output_modalities=image,audio,video,speech,transcription lists only media models; architecture, supported_parameters, and supported_voices appear where the provider reports them, and media models add media)",
     style: "dual",
   },
   {

@@ -13,6 +13,7 @@ import { catalogFacts } from "@/lib/gateway/catalog/model-context";
 import { pricedModels } from "@/lib/gateway/catalog/model-pricing";
 import { canonicalModel, modelResolver } from "@/lib/gateway/routing/name-route";
 import { listedIn, routeOf, subscriptionDirectModel } from "@/lib/gateway/routing/route-pool";
+import { outputModality, plainOutputs } from "@/lib/models/capabilities";
 import { modelRole } from "@/lib/models/model-role";
 import { cachedMediaCatalog, mediaOnlyAliases } from "@/lib/gateway/media/media-catalog";
 import { MEDIA_ROUTES } from "@/lib/gateway/media/media-routes";
@@ -21,7 +22,8 @@ import { logger } from "@/lib/logging/logger";
 import type { JsonMap } from "@/types/gateway";
 import type { PublicModel } from "@/types/models";
 import type { PublicPool } from "@/types/routing";
-import type { MediaCatalogModel, MediaModality } from "@/types/media";
+import type { MediaCatalogModel, MediaOperation } from "@/types/media";
+import type { PublicCapabilities } from "@/types/model-capabilities";
 
 const GATEWAY_DISCOVERY_LIMIT = "1000";
 
@@ -41,7 +43,27 @@ function listedOnPool(model: PublicModel, pool: PublicPool, surface: PublicPool)
   return listedIn(model, pool);
 }
 
+export function capabilityFields(capabilities: PublicCapabilities | undefined): JsonMap {
+  if (!capabilities) return {};
+  const { inputs, parameters, voices } = capabilities;
+  const outputs = plainOutputs(capabilities.outputs);
+  const modality = outputModality(capabilities.outputs) ?? `${inputs.join("+")}->${outputs.join("+")}`;
+  return {
+    ...(inputs.length && outputs.length ? { architecture: { modality, input_modalities: inputs, output_modalities: outputs } } : {}),
+    ...(parameters ? { supported_parameters: parameters } : {}),
+    ...(voices.length ? { supported_voices: voices } : {}),
+  };
+}
+
+function servingPool(model: PublicModel, pool: PublicPool): PublicPool {
+  return pool === "subscription" && subscriptionDirectModel(model) ? "api" : pool;
+}
+
 function routedEntry(model: PublicModel, id: string, pool: PublicPool, surface: PublicPool, created: Date, notes: string[] = []): JsonMap {
+  return { ...pricedEntry(model, id, pool, surface, created, notes), ...capabilityFields(model.capabilities?.[servingPool(model, pool)]) };
+}
+
+function pricedEntry(model: PublicModel, id: string, pool: PublicPool, surface: PublicPool, created: Date, notes: string[]): JsonMap {
   if (pool !== surface) {
     return modelEntry(routedId(id, pool, surface), created, model.pricing, labelled(model, id, ["API", ...notes]), "api");
   }
@@ -82,7 +104,11 @@ function variantEntries(model: PublicModel, pool: PublicPool, surface: PublicPoo
       const label = viaApi ? `${name} (API, ${VARIANT_LABELS[variant]})` : `${name} (${VARIANT_LABELS[variant]})`;
       const id = routedId(variantAlias(model.alias, variant), pool, surface);
       const route = viaApi || directApi ? "api" : surface === "subscription" ? "subscription" : undefined;
-      return { ...modelEntry(id, created, null, { ...model, displayName: label }, route), variant };
+      return {
+        ...modelEntry(id, created, null, { ...model, displayName: label }, route),
+        ...capabilityFields(model.capabilities?.[variantPool]),
+        variant,
+      };
     });
 }
 
@@ -145,7 +171,11 @@ export function gatewayDiscoveryEntries(entries: JsonMap[]): JsonMap[] {
     });
 }
 
-const MEDIA_MODALITIES: ReadonlySet<string> = new Set<MediaModality>(["image", "audio", "video"]);
+const MEDIA_FILTERS: ReadonlySet<string> = new Set(["image", "audio", "video", "speech", "transcription"]);
+const FILTER_OPERATIONS: Readonly<Record<string, readonly MediaOperation[]>> = {
+  speech: ["audio.speech"],
+  transcription: ["audio.transcription", "audio.translation"],
+};
 
 export function mediaModalityFilter(value: string | null): ReadonlySet<string> | null {
   if (!value) return null;
@@ -153,7 +183,12 @@ export function mediaModalityFilter(value: string | null): ReadonlySet<string> |
     .split(",")
     .map((item) => item.trim().toLowerCase())
     .filter(Boolean);
-  return wanted.length && wanted.every((item) => MEDIA_MODALITIES.has(item)) ? new Set(wanted) : null;
+  return wanted.length && wanted.every((item) => MEDIA_FILTERS.has(item)) ? new Set(wanted) : null;
+}
+
+function matchesFilter(model: MediaCatalogModel, filter: ReadonlySet<string>): boolean {
+  if (filter.has(model.modality)) return true;
+  return [...filter].some((item) => FILTER_OPERATIONS[item]?.some((operation) => model.operations.includes(operation)));
 }
 
 export function mediaModelFields(model: MediaCatalogModel): JsonMap {
@@ -177,6 +212,9 @@ export function mediaModelFields(model: MediaCatalogModel): JsonMap {
         max_images: capabilities.maxImages,
         max_input_characters: capabilities.maxInputCharacters,
         streaming: capabilities.streaming,
+        ...(capabilities.aspectRatios?.length ? { aspect_ratios: capabilities.aspectRatios } : {}),
+        ...(capabilities.frames?.length ? { frame_images: capabilities.frames } : {}),
+        ...(capabilities.sound === undefined ? {} : { generate_audio: capabilities.sound }),
       },
       pricing: {
         currency: "USD",
@@ -209,7 +247,7 @@ export function withMediaFields(
 ): JsonMap[] {
   return entries.flatMap((entry) => {
     const media = names.get(String(entry.id));
-    if (filter && (!media || !filter.has(media.modality))) return [];
+    if (filter && (!media || !matchesFilter(media, filter))) return [];
     return [media ? { ...entry, ...mediaModelFields(media) } : entry];
   });
 }

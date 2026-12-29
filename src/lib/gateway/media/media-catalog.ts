@@ -8,6 +8,7 @@ import { operatorPriceMap } from "@/lib/gateway/media/media-price-cache";
 import { MEDIA_ROUTES } from "@/lib/gateway/media/media-routes";
 import { PROVIDER_CATALOG } from "@/lib/gateway/upstreams/provider-kinds";
 import { discoveredOf } from "@/lib/gateway/upstreams/provider-prices";
+import { outputModality, plainOutputs } from "@/lib/models/capabilities";
 import { modelRole } from "@/lib/models/model-role";
 import type { DiscoveredModel } from "@/types/providers";
 import type {
@@ -27,13 +28,6 @@ export type { MediaCatalog, MediaCatalogModel, MediaCatalogRoute } from "@/types
 
 export const MEDIA_CATALOG_TTL_MS = 30_000;
 
-const MODALITY_ORDER: readonly MediaModality[] = ["image", "audio", "video"];
-const MODALITY_OUTPUTS: Readonly<Record<MediaModality, readonly string[]>> = {
-  image: ["image"],
-  audio: ["audio", "speech", "transcription"],
-  video: ["video"],
-};
-const PLAIN_OUTPUTS: Readonly<Record<string, string>> = { speech: "audio", transcription: "text" };
 const REVISION_LENGTH = 12;
 
 type CatalogRoute = { kind: string; model: string; providerId: string | null };
@@ -49,14 +43,14 @@ type Classified = {
 
 let cached: { catalog: MediaCatalog; loadedAt: number } | null = null;
 
-function emptyCapabilities(inputs: string[], outputs: string[], voices: string[] = []): MediaCapabilities {
+function emptyCapabilities(inputs: string[], outputs: string[]): MediaCapabilities {
   return {
     inputs,
     outputs,
     sizes: [],
     qualities: [],
     formats: [],
-    voices,
+    voices: [],
     durations: [],
     resolutions: [],
     maxImages: null,
@@ -65,17 +59,28 @@ function emptyCapabilities(inputs: string[], outputs: string[], voices: string[]
   };
 }
 
+function providerCapabilities(model: DiscoveredModel, inputs: string[], outputs: string[]): MediaCapabilities {
+  const { media = {}, voices = [] } = model;
+  return {
+    ...emptyCapabilities(inputs, plainOutputs(outputs)),
+    voices,
+    sizes: media.sizes ?? [],
+    qualities: media.qualities ?? [],
+    formats: media.formats ?? [],
+    durations: media.durations ?? [],
+    resolutions: media.resolutions ?? [],
+    maxImages: media.maxImages ?? null,
+    streaming: media.streaming ?? false,
+    ...(media.aspectRatios ? { aspectRatios: media.aspectRatios } : {}),
+    ...(media.frames ? { frames: media.frames } : {}),
+    ...(media.sound === undefined ? {} : { sound: media.sound }),
+  };
+}
+
 function discoveredFor(models: readonly DiscoveredModel[], upstream: string): DiscoveredModel | null {
   const wanted = upstream.trim();
   if (!wanted) return null;
   return models.find((model) => model.id === wanted) ?? models.find((model) => model.id.endsWith(`/${wanted}`)) ?? null;
-}
-
-function outputModality(outputs: readonly string[]): MediaModality | null {
-  const talks = outputs.includes("audio") && outputs.includes("text");
-  return (
-    MODALITY_ORDER.find((item) => !(item === "audio" && talks) && MODALITY_OUTPUTS[item].some((output) => outputs.includes(output))) ?? null
-  );
 }
 
 function providerOperations(modality: MediaModality, inputs: string[], outputs: string[]): MediaOperation[] {
@@ -98,7 +103,7 @@ function byProvider(group: CatalogGroup, discovered: ReadonlyMap<string, Discove
       modality,
       operations: providerOperations(modality, inputs, outputs),
       indexedBy: "provider",
-      capabilities: emptyCapabilities(inputs, [...new Set(outputs.map((output) => PLAIN_OUTPUTS[output] ?? output))], model.voices),
+      capabilities: providerCapabilities(model, inputs, outputs),
       spec: null,
     };
   }

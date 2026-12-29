@@ -24,9 +24,6 @@ export function systemOneFacts(route: FactTarget): ModelFacts["systemOne"] {
 export function factsByModel(discovered: unknown): ReadonlyMap<string, ModelFacts> {
   const models = new Map<string, ModelFacts>();
   for (const model of discoveredOf(discovered)) {
-    if (!model.systemOne && !model.serviceTiers && !model.accessPrograms && !model.variants && !model.generation && model.contextLength <= 0) {
-      continue;
-    }
     const facts: ModelFacts = {};
     if (model.systemOne) facts.systemOne = model.systemOne;
     if (model.serviceTiers) facts.serviceTiers = model.serviceTiers;
@@ -37,7 +34,12 @@ export function factsByModel(discovered: unknown): ReadonlyMap<string, ModelFact
       facts.contextLength = model.contextLength;
       facts.contextSource = "reported";
     }
-    models.set(model.id, facts);
+    if (model.inputModalities) facts.inputModalities = model.inputModalities;
+    if (model.outputModalities) facts.outputModalities = model.outputModalities;
+    if (model.voices) facts.voices = model.voices;
+    if (model.parameters) facts.parameters = model.parameters;
+    if (model.media) facts.media = model.media;
+    if (Object.keys(facts).length) models.set(model.id, facts);
   }
   return models;
 }
