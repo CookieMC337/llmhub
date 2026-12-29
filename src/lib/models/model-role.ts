@@ -18,20 +18,26 @@ const SPECIALTY: { role: Exclude<ModelRole, "chat">; pattern: RegExp }[] = [
   {
     role: "media",
     pattern:
-      /whisper|(?:^|[^a-z])tts(?:[^a-z]|$)|dall-e|gpt-image|(?:^|[^a-z])(?:imagen|imagine)(?:[^a-z]|$)|stable-diffusion|sdxl|(?:^|[^a-z])flux(?:[^a-z]|$)|transcri/,
+      /whisper|(?:^|[^a-z])tts(?:[^a-z]|$)|dall-e|gpt-image|(?:^|[^a-z])(?:imagen|imagine)(?:[^a-z]|$)|stable-diffusion|sdxl|(?:^|[^a-z])(?:flux|veo|sora|kling|seedance|seedream|hailuo|recraft|ideogram)(?:[^a-z]|$)|transcri/,
   },
   { role: "moderation", pattern: /moderat/ },
   { role: "redaction", pattern: /(?:^|[^a-z])pii(?:[^a-z]|$)|redact|presidio/ },
 ];
 
-export function modelRole(names: readonly string[]): ModelRole {
+const MEDIA_OUTPUTS: ReadonlySet<string> = new Set(["image", "audio", "speech", "transcription", "video"]);
+
+function answersMedia(outputs: readonly string[]): boolean {
+  return outputs.length > 0 && outputs.every((output) => MEDIA_OUTPUTS.has(output));
+}
+
+export function modelRole(names: readonly string[], outputs: readonly string[] = []): ModelRole {
   for (const name of names) {
     const folded = name.trim().toLowerCase();
     if (!folded) continue;
     const hit = SPECIALTY.find((item) => item.pattern.test(folded));
     if (hit) return hit.role;
   }
-  return "chat";
+  return answersMedia(outputs) ? "media" : "chat";
 }
 
 export function choicesForRole(models: readonly ModelChoice[], role: ModelRole, current = ""): ModelChoice[] {

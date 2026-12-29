@@ -8,6 +8,7 @@ import { fetchAvailableModels } from "@/lib/gateway/upstreams/antigravity-api";
 import { devinModelsReply } from "@/lib/gateway/upstreams/devin-api";
 import { fetchGeminiModels, fetchVertexModels } from "@/lib/gateway/upstreams/google-models";
 import { museModels } from "@/lib/gateway/upstreams/muse";
+import { OPENROUTER_OUTPUT_MODALITIES, speaksOpenRouter } from "@/lib/gateway/upstreams/openrouter-media";
 import { isSignInKind, PROVIDER_CATALOG, speaksMuse } from "@/lib/gateway/upstreams/provider-kinds";
 import { CLAUDE_OAUTH_BETAS } from "@/lib/gateway/upstreams/claude";
 import { ANTHROPIC_VERSION_2023, ANTHROPIC_VERSION_HEADER } from "@/lib/gateway/protocols/anthropic-version";
@@ -16,7 +17,7 @@ import { asRecord, asString, asStringArray } from "@/lib/gateway/core";
 import { providerAuth } from "@/lib/gateway/upstreams/credentials";
 import { GateError } from "@/lib/gateway/errors";
 import { readJsonOr } from "@/lib/utils/json";
-import { discoveredOf, parsePricing, reportedContext, reportedModalities } from "@/lib/gateway/upstreams/provider-prices";
+import { discoveredOf, parsePricing, reportedContext, reportedModalities, reportedVoices } from "@/lib/gateway/upstreams/provider-prices";
 import { errorFields } from "@/lib/logging/format";
 import { outboundBlocked } from "@/lib/http/outbound-guard";
 import { logger } from "@/lib/logging/logger";
@@ -34,7 +35,6 @@ import type {
 } from "@/types/providers";
 
 const ALERT_LIST_LIMIT = 10;
-const OPENROUTER_KINDS = new Set(["openrouter", "openrouter_eu"]);
 const PRICE_EPSILON = 1e-9;
 
 const UNCHANGED: DiscoveredDiff = { added: [], removed: [], repriced: [], changed: false };
@@ -48,7 +48,7 @@ function modelsUrl(kind: string, base: string, listing: "models" | "embeddings")
   if (kind === "codex") return `${b}/models?client_version=${CODEX_CLIENT_VERSION}`;
   if (!b.endsWith("/models")) b += b.endsWith("/v1") ? "/models" : "/v1/models";
   if (listing === "embeddings") return b.replace(/\/models$/, "/embeddings/models");
-  return OPENROUTER_KINDS.has(kind) ? `${b}?output_modalities=text,decisions` : b;
+  return speaksOpenRouter(kind) ? `${b}?output_modalities=${OPENROUTER_OUTPUT_MODALITIES.join(",")}` : b;
 }
 
 async function fetchAntigravityModels(auth: UpstreamAuth): Promise<DiscoveredModel[]> {
@@ -92,7 +92,7 @@ async function fetchConnectionModels(row: ProviderSyncRecord, auth: UpstreamAuth
     return fetchVertexModels(providerBase(row), auth, new Set(discoveredOf(row.discovered).map((model) => model.id)));
   }
   if (speaksMuse(row.kind)) return fetchMuseModels(row.kind, row.baseUrl, auth);
-  if (OPENROUTER_KINDS.has(row.kind)) return fetchOpenRouterModels(row, auth);
+  if (speaksOpenRouter(row.kind)) return fetchOpenRouterModels(row, auth);
   return fetchProviderModels(row.kind, row.baseUrl, auth.key, auth.headers);
 }
 
@@ -133,7 +133,7 @@ export async function fetchProviderModels(
     }
   }
   if (kind === "claude") headers["anthropic-beta"] = CLAUDE_OAUTH_BETAS.join(",");
-  if (OPENROUTER_KINDS.has(kind)) {
+  if (speaksOpenRouter(kind)) {
     headers["HTTP-Referer"] = env.NEXT_PUBLIC_APP_URL;
     headers["X-Title"] = "LLM Hub";
   }
@@ -169,6 +169,7 @@ export async function fetchProviderModels(
       ...(systemOne ? { systemOne } : {}),
       ...(kind === "codex" ? codexModelFacts(m) : {}),
       ...reportedModalities(m),
+      ...reportedVoices(m),
     });
   }
   return out;

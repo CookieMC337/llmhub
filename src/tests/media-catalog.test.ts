@@ -3,13 +3,13 @@ import { recordedDb } from "./support/recorded-db";
 import assert from "node:assert/strict";
 import { test, afterEach, beforeEach } from "bun:test";
 import { runAsPrincipal } from "@/lib/auth/delegation";
-import { forgetMediaCatalog, loadMediaCatalog, mediaModelFor } from "@/lib/gateway/media/media-catalog";
+import { forgetMediaCatalog, loadMediaCatalog, mediaModelFor, mediaOnlyAliases } from "@/lib/gateway/media/media-catalog";
 import { forgetMediaPrices } from "@/lib/gateway/media/media-price-cache";
 import { clearMediaPrice, setMediaPrice } from "@/lib/gateway/media/media-prices";
 import { mediaModalityFilter } from "@/lib/gateway/endpoints/models-route";
 import { forgetModelNames } from "@/lib/gateway/routing/name-route";
 import { diffDiscovered } from "@/lib/gateway/upstreams/discovery";
-import { discoveredOf, reportedModalities } from "@/lib/gateway/upstreams/provider-prices";
+import { discoveredOf, reportedModalities, reportedVoices } from "@/lib/gateway/upstreams/provider-prices";
 import { catalogOwnedGroups } from "@/lib/providers/provider-removal";
 import type { AuthenticatedSession } from "@/types/auth";
 import type { JsonMap } from "@/types/gateway";
@@ -125,6 +125,37 @@ test("the catalog indexes groups by registry, provider modalities, and name, and
   assert.deepEqual(catalog.routes.find((route) => route.operation === "image.edit")?.models, ["painter"]);
   assert.equal(catalog.currency, "USD");
   assert.match(catalog.revision, /^[0-9a-f]{12}$/);
+});
+
+test("OpenRouter speech, transcription, and image editing models get their own operations and voices", async () => {
+  const discovered = [
+    { id: "acme/speaker", name: "Speaker", inputModalities: ["text"], outputModalities: ["speech"], voices: ["Lena", "Tom"] },
+    { id: "acme/listener", name: "Listener", inputModalities: ["audio"], outputModalities: ["transcription"] },
+    { id: "acme/cutout", name: "Cutout", inputModalities: ["image"], outputModalities: ["image"] },
+    { id: "acme/talker", name: "Talker", inputModalities: ["text"], outputModalities: ["text", "audio"] },
+    { id: "acme/motion", name: "Motion", inputModalities: ["text", "image"], outputModalities: ["video"] },
+  ];
+  for (const { id } of discovered) gateway.groups.set(id.slice(5), route(id.slice(5), id, {}, PROVIDER_ID));
+  recordedDb.handlers.ProviderConnection!.all = () => [{ id: PROVIDER_ID, name: PROVIDER_NAME, kind: "openrouter", discovered }];
+  forgetMediaCatalog();
+  const models = byAlias((await loadMediaCatalog()).models);
+  const speaker = models.get("speaker")!;
+  assert.deepEqual([speaker.modality, speaker.operations], ["audio", ["audio.speech"]]);
+  assert.deepEqual([speaker.capabilities.outputs, speaker.capabilities.voices], [["audio"], ["Lena", "Tom"]]);
+  const listener = models.get("listener")!;
+  assert.deepEqual([listener.modality, listener.operations, listener.capabilities.outputs], ["audio", ["audio.transcription"], ["text"]]);
+  assert.deepEqual(models.get("cutout")?.operations, ["image.edit"]);
+  assert.deepEqual(models.get("motion")?.operations, ["video.generation"]);
+  assert.equal(models.has("talker"), false);
+  assert.deepEqual([...mediaOnlyAliases([...models.values()])].filter((alias) => alias !== "painter").sort(), [
+    "cutout",
+    "imagen",
+    "imagen-old",
+    "listener",
+    "motion",
+    "speaker",
+    "stable-diffusion-3",
+  ]);
 });
 
 test("the revision follows content, not the generation time", async () => {
@@ -263,6 +294,8 @@ test("discovery keeps reported modalities and leaves models without them unchang
   });
   assert.deepEqual(reportedModalities({ output_modalities: ["audio"] }), { outputModalities: ["audio"] });
   assert.deepEqual(reportedModalities({ id: "gpt-4o" }), {});
+  assert.deepEqual(reportedVoices({ supported_voices: ["Lena", " Lena ", "", 7] }), { voices: ["Lena"] });
+  assert.deepEqual(reportedVoices({ supported_voices: null }), {});
   const stored = [
     { id: "a", name: "A", ownedBy: "x", contextLength: 0, costInputPer1k: 0, costOutputPer1k: 0, priceSource: "none" },
     {

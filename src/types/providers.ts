@@ -525,6 +525,7 @@ export type DiscoveredModel = {
   generation?: ModelGeneration;
   inputModalities?: string[];
   outputModalities?: string[];
+  voices?: string[];
 };
 
 export type DiscoveredPage = { models: DiscoveredModel[]; next: string };

@@ -28,6 +28,12 @@ export type { MediaCatalog, MediaCatalogModel, MediaCatalogRoute } from "@/types
 export const MEDIA_CATALOG_TTL_MS = 30_000;
 
 const MODALITY_ORDER: readonly MediaModality[] = ["image", "audio", "video"];
+const MODALITY_OUTPUTS: Readonly<Record<MediaModality, readonly string[]>> = {
+  image: ["image"],
+  audio: ["audio", "speech", "transcription"],
+  video: ["video"],
+};
+const PLAIN_OUTPUTS: Readonly<Record<string, string>> = { speech: "audio", transcription: "text" };
 const REVISION_LENGTH = 12;
 
 type CatalogRoute = { kind: string; model: string; providerId: string | null };
@@ -43,14 +49,14 @@ type Classified = {
 
 let cached: { catalog: MediaCatalog; loadedAt: number } | null = null;
 
-function emptyCapabilities(inputs: string[], outputs: string[]): MediaCapabilities {
+function emptyCapabilities(inputs: string[], outputs: string[], voices: string[] = []): MediaCapabilities {
   return {
     inputs,
     outputs,
     sizes: [],
     qualities: [],
     formats: [],
-    voices: [],
+    voices,
     durations: [],
     resolutions: [],
     maxImages: null,
@@ -65,25 +71,34 @@ function discoveredFor(models: readonly DiscoveredModel[], upstream: string): Di
   return models.find((model) => model.id === wanted) ?? models.find((model) => model.id.endsWith(`/${wanted}`)) ?? null;
 }
 
+function outputModality(outputs: readonly string[]): MediaModality | null {
+  const talks = outputs.includes("audio") && outputs.includes("text");
+  return (
+    MODALITY_ORDER.find((item) => !(item === "audio" && talks) && MODALITY_OUTPUTS[item].some((output) => outputs.includes(output))) ?? null
+  );
+}
+
 function providerOperations(modality: MediaModality, inputs: string[], outputs: string[]): MediaOperation[] {
-  if (modality === "image") return inputs.includes("image") ? ["image.generation", "image.edit"] : ["image.generation"];
+  if (modality === "image") {
+    if (!inputs.includes("image")) return ["image.generation"];
+    return inputs.includes("text") ? ["image.generation", "image.edit"] : ["image.edit"];
+  }
   if (modality === "video") return ["video.generation"];
-  if (outputs.includes("audio")) return ["audio.speech"];
-  return ["audio.transcription"];
+  return outputs.includes("transcription") ? ["audio.transcription"] : ["audio.speech"];
 }
 
 function byProvider(group: CatalogGroup, discovered: ReadonlyMap<string, DiscoveredModel[]>): Classified | null {
   for (const route of group.deployments) {
     const model = route.providerId ? discoveredFor(discovered.get(route.providerId) ?? [], route.model) : null;
     const outputs = model?.outputModalities ?? [];
-    const modality = MODALITY_ORDER.find((item) => outputs.includes(item));
+    const modality = outputModality(outputs);
     if (!model || !modality) continue;
     const inputs = model.inputModalities ?? ["text"];
     return {
       modality,
       operations: providerOperations(modality, inputs, outputs),
       indexedBy: "provider",
-      capabilities: emptyCapabilities(inputs, outputs),
+      capabilities: emptyCapabilities(inputs, [...new Set(outputs.map((output) => PLAIN_OUTPUTS[output] ?? output))], model.voices),
       spec: null,
     };
   }
@@ -244,6 +259,11 @@ export async function loadMediaCatalog(): Promise<MediaCatalog> {
   };
   cached = { catalog, loadedAt: Date.now() };
   return catalog;
+}
+
+export function mediaOnlyAliases(models: readonly MediaCatalogModel[]): Set<string> {
+  const only = models.filter((model) => model.modality === "audio" || !model.capabilities.outputs.includes("text"));
+  return new Set(only.map((model) => model.alias));
 }
 
 export async function cachedMediaCatalog(): Promise<MediaCatalog> {

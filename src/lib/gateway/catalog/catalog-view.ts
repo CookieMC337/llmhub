@@ -4,6 +4,7 @@ import { STORED_FIELDS, type StoredRow } from "@/lib/gateway/catalog/catalog-ent
 import { CATALOG_REFRESH_MS, getCatalogState, jevErrorOutdated } from "@/lib/gateway/catalog/catalog-state";
 import { jevRoute } from "@/lib/gateway/catalog/jev";
 import { catalogStatus, splitTag, trustedKind } from "@/lib/gateway/catalog/model-catalog";
+import { discoveredOf } from "@/lib/gateway/upstreams/provider-prices";
 import { modelRole } from "@/lib/models/model-role";
 import { catalogRouting, getEnterprise } from "@/lib/settings/enterprise";
 import type {
@@ -33,7 +34,17 @@ function entryView(row: StoredRow, provider: { name: string; kind: string }): Ca
   };
 }
 
-function familiesOf(groups: CatalogGroupView[]): CatalogFamilyView[] {
+function outputsOf(providers: { id: string; discovered: unknown }[]): (entry: CatalogEntryView) => string[] {
+  const byProvider = new Map(
+    providers.map((provider) => [
+      provider.id,
+      new Map(discoveredOf(provider.discovered).map((model) => [model.id, model.outputModalities ?? []])),
+    ]),
+  );
+  return (entry) => byProvider.get(entry.providerId)?.get(entry.upstreamId) ?? [];
+}
+
+function familiesOf(groups: CatalogGroupView[], outputs: (entry: CatalogEntryView) => string[]): CatalogFamilyView[] {
   const byFamily = new Map<string, CatalogGroupView[]>();
   for (const group of groups) {
     const family = splitTag(group.alias).base;
@@ -46,11 +57,14 @@ function familiesOf(groups: CatalogGroupView[]): CatalogFamilyView[] {
       family,
       vendor: variants.find((variant) => variant.vendor)?.vendor ?? "",
       displayName: lead.tag ? "" : lead.displayName,
-      role: modelRole([
-        ...variants.flatMap((variant) => variant.entries.map((entry) => entry.upstreamId)),
-        family,
-        ...variants.map((variant) => variant.displayName),
-      ]),
+      role: modelRole(
+        [
+          ...variants.flatMap((variant) => variant.entries.map((entry) => entry.upstreamId)),
+          family,
+          ...variants.map((variant) => variant.displayName),
+        ],
+        variants.flatMap((variant) => variant.entries.flatMap(outputs)),
+      ),
       variants,
     };
   });
@@ -68,7 +82,7 @@ async function withCurrentJev(state: CatalogState | null, settings: JevSettings 
 export async function loadCatalogView(): Promise<Omit<CatalogView, "canManage" | "canConfigure">> {
   const [rows, providers, groups, state, enterprise] = await Promise.all([
     db.orm.public.CatalogEntry.select(...STORED_FIELDS).all(),
-    db.orm.public.ProviderConnection.select("id", "name", "kind").all(),
+    db.orm.public.ProviderConnection.select("id", "name", "kind", "discovered").all(),
     db.orm.public.ModelGroup.select("alias", "enabled", "vendor", "displayName", "autoRoutes")
       .orderBy((group) => group.alias.asc())
       .all(),
@@ -117,7 +131,7 @@ export async function loadCatalogView(): Promise<Omit<CatalogView, "canManage" |
     );
   }
   return {
-    families: familiesOf(list),
+    families: familiesOf(list, outputsOf(providers)),
     tags: [...new Set(list.map((view) => view.tag).filter(Boolean))].sort(),
     state: await withCurrentJev(state, enterprise.catalog_jev),
     refreshMs: CATALOG_REFRESH_MS,

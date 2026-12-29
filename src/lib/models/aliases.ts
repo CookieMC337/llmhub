@@ -4,7 +4,10 @@ import db from "@/lib/db/prisma";
 import { requirePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { setupLinks } from "@/lib/auth/scope";
+import { cachedMediaCatalog, mediaOnlyAliases } from "@/lib/gateway/media/media-catalog";
 import { effectivePool, listedIn, routable, routePool } from "@/lib/gateway/routing/route-pool";
+import { errorFields } from "@/lib/logging/format";
+import { logger } from "@/lib/logging/logger";
 import { chatChoices, modelRole, type ModelRole } from "@/lib/models/model-role";
 import type { FeatureModelChoice, PooledModelChoice } from "@/types/models";
 import type { RoutePool } from "@/types/routing";
@@ -15,15 +18,34 @@ function routedGroups() {
   );
 }
 
+type RoleSource = { alias: string; displayName: string; deployments: { model: string }[] };
+
+async function mediaOnly(): Promise<ReadonlySet<string>> {
+  try {
+    return mediaOnlyAliases((await cachedMediaCatalog()).models);
+  } catch (err) {
+    logger.warn("models.media_catalog_failed", errorFields(err));
+    return new Set();
+  }
+}
+
+function groupRole(group: RoleSource, media: ReadonlySet<string>): ModelRole {
+  const role = modelRole([...group.deployments.map((deployment) => deployment.model), group.alias, group.displayName]);
+  return role === "chat" && media.has(group.alias) ? "media" : role;
+}
+
 export async function enabledModelChoices(): Promise<PooledModelChoice[]> {
-  const groups = await routedGroups()
-    .where({ enabled: true })
-    .orderBy((group) => group.alias.asc())
-    .all();
+  const [groups, media] = await Promise.all([
+    routedGroups()
+      .where({ enabled: true })
+      .orderBy((group) => group.alias.asc())
+      .all(),
+    mediaOnly(),
+  ]);
   return groups.map((group) => ({
     alias: group.alias,
     label: group.displayName || group.alias,
-    role: modelRole([...group.deployments.map((deployment) => deployment.model), group.alias, group.displayName]),
+    role: groupRole(group, media),
     pools: [...new Set(group.deployments.map(routePool))],
     subscriptionDirect: Boolean(group.subscriptionDirect),
   }));
@@ -85,13 +107,13 @@ export async function assertModelRoles(checks: { alias: string; role: ModelRole 
   const groups = await routedGroups()
     .where((group) => group.alias.in([...new Set(wanted.map((check) => check.alias))]))
     .all();
+  const media = await mediaOnly();
   const byAlias = new Map(groups.map((group) => [group.alias, group]));
   for (const check of wanted) {
     const group = byAlias.get(check.alias);
     if (!group) throw new Error("UNKNOWN_MODEL");
     if (!group.enabled || !group.deployments.some(routable("internal"))) throw new Error("MODEL_NOT_ROUTABLE");
-    const actual = modelRole([...group.deployments.map((deployment) => deployment.model), group.alias, group.displayName]);
-    if (actual !== check.role) throw new Error("MODEL_ROLE");
+    if (groupRole(group, media) !== check.role) throw new Error("MODEL_ROLE");
   }
 }
 

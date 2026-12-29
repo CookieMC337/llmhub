@@ -8,6 +8,7 @@ import { mediaSpecFor } from "@/lib/gateway/media/media-models";
 import { operatorRates } from "@/lib/gateway/media/media-price-cache";
 import { pricedMeasure, rateFor, withSpecDefaults } from "@/lib/gateway/media/media-rates";
 import { modalityOf } from "@/lib/gateway/media/media-routes";
+import { speaksOpenRouter } from "@/lib/gateway/upstreams/openrouter-media";
 import { errorFields } from "@/lib/logging/format";
 import { logger } from "@/lib/logging/logger";
 import type { MeteredHit } from "@/lib/gateway/billing/meter";
@@ -84,6 +85,12 @@ export async function mediaCharge(input: ChargeInput): Promise<MediaCharge> {
   return charge(tokens > 0 ? "tokens" : "none", [], null, null);
 }
 
+function billedTokens(deployment: Deployment, measure: MediaMeasure, tokens: Partial<TokenUsage>): Partial<TokenUsage> {
+  const characters = measure.quantities.find((quantity) => quantity.unit === "character")?.quantity;
+  if (measure.operation !== "audio.speech" || !characters || !speaksOpenRouter(deployment.kind)) return tokens;
+  return { ...tokens, prompt_tokens: characters };
+}
+
 async function safeCharge(input: ChargeInput): Promise<MediaCharge | undefined> {
   try {
     return await mediaCharge(input);
@@ -109,10 +116,11 @@ export function mediaMeter(
     hit: MeteredHit,
     measure: MediaMeasure,
     response: unknown,
-    tokens: Partial<TokenUsage>,
+    reported: Partial<TokenUsage>,
     status: number,
     outcome: "ok" | "cancelled",
   ) => {
+    const tokens = billedTokens(hit.dep, measure, reported);
     const media = await safeCharge({ deployment: hit.dep, alias: hit.group.alias, operation, measure, usage: tokens });
     return recordUsage({
       ...base,

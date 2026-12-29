@@ -14,7 +14,7 @@ import { pricedModels } from "@/lib/gateway/catalog/model-pricing";
 import { canonicalModel, modelResolver } from "@/lib/gateway/routing/name-route";
 import { listedIn, routeOf, subscriptionDirectModel } from "@/lib/gateway/routing/route-pool";
 import { modelRole } from "@/lib/models/model-role";
-import { cachedMediaCatalog } from "@/lib/gateway/media/media-catalog";
+import { cachedMediaCatalog, mediaOnlyAliases } from "@/lib/gateway/media/media-catalog";
 import { MEDIA_ROUTES } from "@/lib/gateway/media/media-routes";
 import { errorFields } from "@/lib/logging/format";
 import { logger } from "@/lib/logging/logger";
@@ -224,6 +224,11 @@ async function publicMediaModels(required: boolean): Promise<MediaCatalogModel[]
   }
 }
 
+async function conversational(models: PublicModel[]): Promise<PublicModel[]> {
+  const media = mediaOnlyAliases(await publicMediaModels(false));
+  return models.filter((model) => !media.has(model.alias));
+}
+
 function listResponse(data: JsonMap[]): Response {
   return NextResponse.json({
     object: "list",
@@ -269,8 +274,9 @@ export function listModelsRoute(pool: PublicPool) {
         return systemOneList(models, allowed, created, typeSafe);
       }
       if (query.has(CODEX_VERSION_PARAM)) {
-        const aliases = modelEntries(models, pool, allowed, created, { extraNames: false });
-        const named = extraNameEntries(models, pool, allowed, created);
+        const chat = await conversational(models);
+        const aliases = modelEntries(chat, pool, allowed, created, { extraNames: false });
+        const named = extraNameEntries(chat, pool, allowed, created);
         return NextResponse.json(codexCatalog(aliases, pool, await catalogFacts(), named));
       }
       const listed = modelEntries(models, pool, allowed, created);
@@ -280,8 +286,9 @@ export function listModelsRoute(pool: PublicPool) {
       }
       const gatewayDiscovery = pool === "subscription" && query.get("limit") === GATEWAY_DISCOVERY_LIMIT;
       if (!gatewayDiscovery) return listResponse(listed);
-      const native = nativeAliasEntries(models, pool, allowed, created, await modelResolver());
-      return listResponse(gatewayDiscoveryEntries([...listed, ...native]));
+      const chat = await conversational(models);
+      const native = nativeAliasEntries(chat, pool, allowed, created, await modelResolver());
+      return listResponse(gatewayDiscoveryEntries([...modelEntries(chat, pool, allowed, created), ...native]));
     } catch (err) {
       return gateResponse(err, req);
     }

@@ -5,7 +5,7 @@ import { asRecord } from "@/lib/gateway/core";
 import { costFilter } from "@/lib/gateway/billing/cost-cap";
 import { mediaMeter } from "@/lib/gateway/media/media-meter";
 import { relaySse } from "@/lib/gateway/protocols/sse";
-import { prepareBody, withDeploymentModel } from "@/lib/gateway/dispatch/upstream";
+import { jsonFormBody, prepareBody, withDeploymentModel } from "@/lib/gateway/dispatch/upstream";
 import { errorFields } from "@/lib/logging/format";
 import { logger } from "@/lib/logging/logger";
 import type { JsonMap, Principal, ProxyFirstResult } from "@/types/gateway";
@@ -49,13 +49,14 @@ export async function streamMedia(input: {
     input.aliases,
     input.principal.routeLimits,
     async (dep, group) => {
-      const form = withDeploymentModel(input.form, dep.model);
+      const fields = await jsonFormBody(dep, input.path, input.form);
+      const form = fields ? undefined : withDeploymentModel(input.form, dep.model);
       return openUpstreamStream({
         dep,
         group,
         req: input.req,
         path: input.path,
-        payload: form ? {} : prepareBody(dep, input.path, { ...input.body, stream: true }, group.strategy),
+        payload: form ? {} : prepareBody(dep, input.path, { ...(fields ?? input.body), stream: true }, group.strategy),
         form: form instanceof FormData ? form : undefined,
       });
     },

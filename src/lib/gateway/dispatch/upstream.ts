@@ -52,6 +52,13 @@ import { kimiChatBody } from "@/lib/gateway/upstreams/kimi";
 import { promptCacheHeaders, withOpenRouterClaudeCache } from "@/lib/gateway/upstreams/prompt-cache";
 import { observeClaudeLimits, observeCodexLimits, observeLimitWindows, recordStreamTraffic } from "@/lib/gateway/upstreams/limit-store";
 import { chatToMuse, museCompletion } from "@/lib/gateway/upstreams/muse";
+import {
+  openRouterFormBody,
+  openRouterMediaBody,
+  openRouterPath,
+  openRouterTakesJson,
+  speaksOpenRouter,
+} from "@/lib/gateway/upstreams/openrouter-media";
 import { limitsSnapshot } from "@/lib/gateway/upstreams/subscription-limits";
 import { claudeRejectionReset } from "@/lib/gateway/upstreams/observed-limits";
 import { retryAfterMs } from "@/lib/gateway/upstreams/reset-credits";
@@ -125,7 +132,7 @@ export function upstreamHeaders(dep: ResolvedDeployment, auth: UpstreamAuth, ext
   } else if (auth.key) {
     headers.Authorization = `Bearer ${auth.key}`;
   }
-  if (dep.kind === "openrouter" || dep.kind === "openrouter_eu") {
+  if (speaksOpenRouter(dep.kind)) {
     headers["HTTP-Referer"] = env.NEXT_PUBLIC_APP_URL;
     headers["X-Title"] = "LLM Hub";
   }
@@ -266,7 +273,8 @@ function withoutThinkingBlocks(messages: unknown): unknown {
 
 export function joinPath(dep: ResolvedDeployment, rel: string, model = dep.model): string {
   if (viaConnect(dep)) return connectUrl(dep, rel);
-  const path = rel.startsWith("/") ? rel : `/${rel}`;
+  const asked = rel.startsWith("/") ? rel : `/${rel}`;
+  const path = speaksOpenRouter(dep.kind) ? openRouterPath(asked) : asked;
   if (dep.kind === "codex") return `${defaultBase(dep)}${nativeChatPath(path) ? "/responses" : path}`;
   if (speaksMuse(dep.kind) && nativeChatPath(path)) return `${openaiRoot(defaultBase(dep))}/responses`;
   if (dep.kind === "antigravity") {
@@ -302,8 +310,6 @@ export function xaiReasoningEffort(model: string, effort: unknown): string | und
   if (effort === "max" || effort === "xhigh") return xhigh ? "xhigh" : "high";
   return effort;
 }
-
-const VIDEOS_PATH = /^\/(?:v1\/)?videos$/;
 
 export function prepareBody(dep: ResolvedDeployment, path: string, body: JsonMap, groupStrategy = "", clientHeaders?: HeadersInit): JsonMap {
   let payload: JsonMap = { ...body, model: dep.model || (typeof body.model === "string" ? plainModel(body.model) : body.model) };
@@ -349,16 +355,8 @@ export function prepareBody(dep: ResolvedDeployment, path: string, body: JsonMap
   if (speaksKimi(dep.kind) && nativeChatPath(path)) return kimiChatBody(payload, dep.kind);
   if (speaksGoogle(dep.kind)) return googlePayload(dep.kind, path, payload);
   if (dep.kind === "devin" && nativeChatPath(path)) return chatToDevin(payload, dep.facts);
-  if ((dep.kind === "openrouter" || dep.kind === "openrouter_eu") && VIDEOS_PATH.test(path)) return openRouterVideoBody(payload);
+  if (speaksOpenRouter(dep.kind)) payload = openRouterMediaBody(path, payload);
   return nativeChatPath(path) ? withOpenRouterClaudeCache(dep.kind, payload) : payload;
-}
-
-function openRouterVideoBody(payload: JsonMap): JsonMap {
-  const seconds = Number(payload.seconds);
-  if (payload.seconds === undefined || payload.duration !== undefined || !Number.isInteger(seconds) || seconds <= 0) return payload;
-  const body: JsonMap = { ...payload, duration: seconds };
-  delete body.seconds;
-  return body;
 }
 
 function decodeBody(dep: ResolvedDeployment, path: string, json: unknown, raw: Uint8Array, model: string, encodingFormat = ""): unknown {
@@ -426,7 +424,12 @@ function callerAborted(signal: AbortSignal): GateError {
     : clientClosedError();
 }
 
-export async function proxyJson(input: {
+export async function jsonFormBody(dep: ResolvedDeployment, path: string, form: unknown): Promise<JsonMap | null> {
+  if (!(form instanceof FormData) || viaConnect(dep) || !speaksOpenRouter(dep.kind) || !openRouterTakesJson(path)) return null;
+  return openRouterFormBody(form);
+}
+
+export async function proxyJson(request: {
   dep: ResolvedDeployment;
   auth: UpstreamAuth;
   method?: string;
@@ -440,6 +443,8 @@ export async function proxyJson(input: {
   groupStrategy?: string;
   headers?: Record<string, string>;
 }): Promise<{ status: number; json: unknown; headers: Headers; raw: Uint8Array }> {
+  const fields = await jsonFormBody(request.dep, request.path, request.rawBody);
+  const input = fields ? { ...request, body: fields, rawBody: null, contentType: undefined } : request;
   const method = input.method ?? "POST";
   const model = upstreamModel(input.dep, input.body);
   const url = joinPath(input.dep, input.path, model);
